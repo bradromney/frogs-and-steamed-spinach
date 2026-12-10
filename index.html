@@ -2207,6 +2207,21 @@
                 // Draw splats
                 this.splats.forEach(splat => this.drawSplat(splat));
 
+                // Projectile ground shadows — depth cue that grows as the projectile nears impact
+                this.projectiles.forEach(p => {
+                    const groundY = this.canvas.height - 18;
+                    const dist = groundY - p.y;
+                    if (dist <= 0) return;
+                    const t = Math.max(0, 1 - dist / (this.canvas.height * 0.75));
+                    this.ctx.save();
+                    this.ctx.globalAlpha = 0.07 + t * 0.26;
+                    this.ctx.fillStyle = '#000';
+                    this.ctx.beginPath();
+                    this.ctx.ellipse(p.x, groundY, 7 + t * 9, 2.5 + t * 2, 0, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    this.ctx.restore();
+                });
+
                 // Draw impact particles
                 this.particles.forEach(p => {
                     const alpha = 1 - p.life / p.maxLife;
