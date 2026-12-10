@@ -271,6 +271,47 @@
             color: #555;
         }
 
+        .stench-display {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin: 4px 0;
+        }
+
+        .stench-label {
+            font-size: 9px;
+            font-weight: bold;
+            min-width: 44px;
+            color: #555;
+            text-transform: uppercase;
+        }
+
+        .stench-pips {
+            display: flex;
+            gap: 2px;
+        }
+
+        .stench-pip {
+            width: 13px;
+            height: 13px;
+            border: 2px solid #333;
+            border-radius: 2px;
+            background: #ccc;
+        }
+
+        .stench-pip.filled-safe { background: #2ecc71; }
+        .stench-pip.filled-warn { background: #f39c12; }
+        .stench-pip.filled-crit { background: #e74c3c; }
+
+        .stench-pip.danger {
+            animation: stenchPipPulse 0.42s ease-in-out infinite;
+        }
+
+        @keyframes stenchPipPulse {
+            0%, 100% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.22); filter: brightness(1.5); }
+        }
+
         .new-record-flash {
             animation: recordFlash 0.5s ease-in-out 4;
         }
@@ -315,7 +356,7 @@
                     <div class="health-ghost" id="playerHealthGhost" style="width: 100%"></div>
                     <div class="health-fill" id="playerHealth" style="width: 100%"></div>
                 </div>
-                <div>Stench: <span id="playerStench">0</span></div>
+                <div class="stench-display"><div class="stench-label">Stench</div><div class="stench-pips" id="playerStenchPips"></div></div>
                 <div class="instability-bar">
                     <div class="instability-fill" id="playerInstability" style="width: 0%"></div>
                 </div>
@@ -338,7 +379,7 @@
                     <div class="health-ghost" id="aiHealthGhost" style="width: 100%"></div>
                     <div class="health-fill" id="aiHealth" style="width: 100%"></div>
                 </div>
-                <div>Stench: <span id="aiStench">0</span></div>
+                <div class="stench-display"><div class="stench-label">Stench</div><div class="stench-pips" id="aiStenchPips"></div></div>
                 <div class="instability-bar">
                     <div class="instability-fill" id="aiInstability" style="width: 0%"></div>
                 </div>
@@ -713,6 +754,8 @@
                 this.initEventListeners();
                 this.updateStreakDisplay();
                 this.updateScoreDisplay();
+                this.initStenchPips('playerStenchPips');
+                this.initStenchPips('aiStenchPips');
                 this.gameLoop();
             }
 
@@ -1423,16 +1466,40 @@
                     playerHealthFill.classList.remove('critical');
                 }
                 document.getElementById('aiHealth').style.width = Math.max(0, this.ai.health) + '%';
-                const psEl = document.getElementById('playerStench');
-                psEl.textContent = this.player.stench;
-                psEl.style.color = this.player.stench >= 9 ? '#e74c3c' : this.player.stench >= 7 ? '#e67e22' : this.player.stench >= 5 ? '#f1c40f' : '';
-                psEl.style.fontWeight = this.player.stench >= 7 ? 'bold' : '';
-                document.getElementById('aiStench').textContent = this.ai.stench;
+                this.updateStenchPips('playerStenchPips', this.player.stench);
+                this.updateStenchPips('aiStenchPips', this.ai.stench);
             }
 
             updateInstabilityDisplay() {
                 document.getElementById('playerInstability').style.width = this.player.instability + '%';
                 document.getElementById('aiInstability').style.width = this.ai.instability + '%';
+            }
+
+            initStenchPips(containerId) {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                container.innerHTML = '';
+                for (let i = 0; i < 10; i++) {
+                    const pip = document.createElement('div');
+                    pip.className = 'stench-pip';
+                    container.appendChild(pip);
+                }
+            }
+
+            updateStenchPips(containerId, stenchValue) {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                const pips = container.children;
+                for (let i = 0; i < 10; i++) {
+                    const pip = pips[i];
+                    if (!pip) continue;
+                    pip.className = 'stench-pip';
+                    if (i < stenchValue) {
+                        const cls = i >= 7 ? 'filled-crit' : i >= 4 ? 'filled-warn' : 'filled-safe';
+                        pip.classList.add(cls);
+                        if (stenchValue >= 8) pip.classList.add('danger');
+                    }
+                }
             }
 
             updateStreakDisplay() {
