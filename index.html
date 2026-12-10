@@ -1488,6 +1488,14 @@
                 // Visual knockback spring — lurches on impact, springs back each frame
                 this.ctx.translate(character.knockbackX || 0, character.knockbackY || 0);
 
+                // Idle breathing bob — gentle vertical oscillation when standing still
+                const idleActive = !character.isMoving && !character.stunned &&
+                    !(character.hitFlash > 0) && !(isPlayer && this.charging);
+                if (idleActive) {
+                    const phase = isPlayer ? 0 : Math.PI * 0.6;
+                    this.ctx.translate(0, Math.sin(Date.now() * 0.0025 + phase) * 2.5);
+                }
+
                 // Squash & stretch — hit squash (wide/short on impact), charge anticipation (tall/narrow)
                 const ssCX = character.x + character.width / 2;
                 const ssCY = character.y + character.height;
