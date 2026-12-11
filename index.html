@@ -586,6 +586,13 @@
                 setTimeout(() => this.createSound(1047, 0.06, 'square', 0.10), 75);
             }
 
+            playMaxCharge() {
+                // Bright ascending three-note ping when charge meter hits 100%
+                this.createSound(440, 0.07, 'square', 0.12);
+                setTimeout(() => this.createSound(659, 0.07, 'square', 0.10), 55);
+                setTimeout(() => this.createSound(880, 0.20, 'triangle', 0.14), 110);
+            }
+
             startBackgroundMusic() {
                 if (!this.context || this.bgMusicPlaying) return;
                 this.bgMusicPlaying = true;
@@ -741,6 +748,7 @@
                 this.koAngle = 0;
                 this.koDustSpawned = false;
                 this.chargeFrame = 0;
+                this.maxChargeFired = false;
                 this.roundIntro = { active: true, timer: 0 };
                 this.musicStarted = false;
 
@@ -874,6 +882,22 @@
                         this.sounds.playChargeRumble(this.power);
                     }
 
+                    // Max charge moment — fires once when power first hits 100
+                    if (this.power >= 100 && !this.maxChargeFired) {
+                        this.maxChargeFired = true;
+                        this.sounds.playMaxCharge();
+                        const cx = this.player.x + this.player.width / 2;
+                        const cy = this.player.y + this.player.height / 2;
+                        this.ripples.push({
+                            x: cx, y: cy,
+                            radius: 12,
+                            maxRadius: 68,
+                            life: 0,
+                            maxLife: 16,
+                            color: this.fKeyPressed ? '#c8ffa0' : '#a0f0ff'
+                        });
+                    }
+
                     // Charge sparks — energy particles radiate from player, density + size scale with power
                     if (this.power > 5) {
                         const sparkInterval = Math.max(2, Math.round(7 - (this.power / 100) * 5));
@@ -901,6 +925,7 @@
                     }
                 } else {
                     this.chargeFrame = 0;
+                    this.maxChargeFired = false;
                 }
             }
 
@@ -2314,6 +2339,28 @@
                         this.ctx.arc(tipX, tipY, 3.5, 0, Math.PI * 2);
                         this.ctx.fill();
                     }
+
+                    // Max charge pulse — pulsing outer halo ring + "MAX" label when fully charged
+                    if (this.power >= 100) {
+                        const pulse = 0.5 + Math.sin(Date.now() * 0.028) * 0.5;
+                        this.ctx.strokeStyle = `rgba(255, 255, 255, ${(pulse * 0.65).toFixed(2)})`;
+                        this.ctx.lineWidth = 7;
+                        this.ctx.beginPath();
+                        this.ctx.arc(cx, cy, radius + 7, 0, Math.PI * 2);
+                        this.ctx.stroke();
+                        // "MAX" label above the ring
+                        this.ctx.textAlign = 'center';
+                        this.ctx.textBaseline = 'middle';
+                        this.ctx.font = `8px 'Press Start 2P', monospace`;
+                        this.ctx.lineWidth = 3;
+                        this.ctx.strokeStyle = '#000';
+                        const labelY = cy - radius - 14;
+                        this.ctx.strokeText('MAX', cx, labelY);
+                        this.ctx.fillStyle = this.fKeyPressed ? '#c8ffa0' : '#a0f8ff';
+                        this.ctx.globalAlpha = 0.75 + pulse * 0.25;
+                        this.ctx.fillText('MAX', cx, labelY);
+                    }
+
                     this.ctx.restore();
                 }
 
