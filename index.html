@@ -2236,6 +2236,25 @@
                 // Draw splats
                 this.splats.forEach(splat => this.drawSplat(splat));
 
+                // Character ground shadows — same depth-cue treatment as projectile shadows:
+                // shadow lives on the ground plane and shrinks/fades as the character rises.
+                [this.player, this.ai].forEach(c => {
+                    const groundY = this.canvas.height - 16;
+                    const footY = c.y + c.height;
+                    const dist = groundY - footY;
+                    if (dist < 0) return;
+                    const t = Math.max(0, 1 - dist / (this.canvas.height * 0.70));
+                    const rx = (c.width * 0.42) * (0.45 + t * 0.55);
+                    const ry = 7 * (0.45 + t * 0.55);
+                    this.ctx.save();
+                    this.ctx.globalAlpha = 0.05 + t * 0.18;
+                    this.ctx.fillStyle = '#000';
+                    this.ctx.beginPath();
+                    this.ctx.ellipse(c.x + c.width / 2, groundY, rx, ry, 0, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    this.ctx.restore();
+                });
+
                 // Projectile ground shadows — depth cue that grows as the projectile nears impact
                 this.projectiles.forEach(p => {
                     const groundY = this.canvas.height - 18;
@@ -2368,22 +2387,46 @@
                     this.ctx.restore();
                 }
 
-                // AI attack telegraph — bouncing pixel "!" above enemy head signals incoming attack.
+                // AI attack telegraph — bouncing "!" in a yellow alert bubble above enemy head.
                 // Visible only while alerted and not stunned/confused; scales with difficulty (less
                 // warning time at higher levels so it stays challenging).
                 if (this.ai.alerted && !this.ai.stunned && !this.ai.confused && this.gameRunning && !this.roundIntro.active) {
                     const exX = this.ai.x + this.ai.width / 2;
                     const bob = Math.abs(Math.sin(Date.now() * 0.012)) * 5;
-                    const exY = this.ai.y - 22 - bob;
+                    const exY = this.ai.y - 26 - bob;
                     const pulse = 1 + Math.sin(Date.now() * 0.025) * 0.13;
                     this.ctx.save();
                     this.ctx.textAlign = 'center';
                     this.ctx.textBaseline = 'middle';
-                    this.ctx.font = `${Math.round(22 * pulse)}px 'Press Start 2P', monospace`;
+
+                    // Yellow alert bubble — classic JRPG / MGS style
+                    const bubbleR = Math.round(16 * pulse);
+                    this.ctx.fillStyle = '#ffe000';
                     this.ctx.strokeStyle = '#000';
-                    this.ctx.lineWidth = 4;
+                    this.ctx.lineWidth = 3;
+                    this.ctx.beginPath();
+                    this.ctx.arc(exX, exY, bubbleR, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    this.ctx.stroke();
+                    // Small triangle "tail" pointing down toward the character head
+                    const tailW = 6;
+                    this.ctx.fillStyle = '#ffe000';
+                    this.ctx.strokeStyle = '#000';
+                    this.ctx.lineWidth = 2;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(exX - tailW, exY + bubbleR - 2);
+                    this.ctx.lineTo(exX + tailW, exY + bubbleR - 2);
+                    this.ctx.lineTo(exX, exY + bubbleR + 7);
+                    this.ctx.closePath();
+                    this.ctx.fill();
+                    this.ctx.stroke();
+
+                    // "!" glyph inside the bubble
+                    this.ctx.font = `${Math.round(18 * pulse)}px 'Press Start 2P', monospace`;
+                    this.ctx.strokeStyle = '#000';
+                    this.ctx.lineWidth = 3;
                     this.ctx.strokeText('!', exX, exY);
-                    this.ctx.fillStyle = '#ff2244';
+                    this.ctx.fillStyle = '#cc0000';
                     this.ctx.fillText('!', exX, exY);
                     this.ctx.restore();
                 }
