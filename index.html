@@ -321,6 +321,17 @@
             50% { background: rgba(255, 215, 0, 0.97); border-color: #f39c12; }
         }
 
+        @keyframes gameOverEntrance {
+            0%   { transform: translate(-50%, -140%) scale(0.55); opacity: 0; }
+            62%  { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+            80%  { transform: translate(-50%, -50%) scale(0.97); }
+            100% { transform: translate(-50%, -50%) scale(1.0); opacity: 1; }
+        }
+
+        .game-over.visible {
+            animation: gameOverEntrance 0.42s cubic-bezier(0.22, 1.1, 0.36, 1) forwards;
+        }
+
         .health-fill.critical {
             animation: criticalPulse 0.5s ease-in-out infinite;
         }
@@ -591,6 +602,11 @@
                 this.createSound(440, 0.07, 'square', 0.12);
                 setTimeout(() => this.createSound(659, 0.07, 'square', 0.10), 55);
                 setTimeout(() => this.createSound(880, 0.20, 'triangle', 0.14), 110);
+            }
+
+            playScoreTick() {
+                const freq = 480 + Math.random() * 320;
+                this.createSound(freq, 0.032, 'square', 0.032);
             }
 
             startBackgroundMusic() {
@@ -2832,7 +2848,7 @@
                         streakMsg += '<br><strong style="color:#e056fd;font-size:19px">★ PERFECT ROUND! ★</strong>';
                         this.perfectTimer = 50;
                     }
-                    streakMsg += `<br><span style="font-size:15px;">Score: <strong style="color:#2980b9">${this.score}</strong></span>`;
+                    streakMsg += `<br><span style="font-size:15px;">Score: <strong style="color:#2980b9" id="scoreTally">0</strong></span>`;
                     if (isNewScoreRecord) {
                         streakMsg += '<br><strong style="color:#2980b9;font-size:17px">★ NEW HIGH SCORE! ★</strong>';
                     }
@@ -2858,12 +2874,17 @@
                     this.updateStreakDisplay();
                     setTimeout(() => {
                         this.celebrating = false;
-                        gameOverDiv.classList.remove('new-record-flash');
+                        gameOverDiv.classList.remove('new-record-flash', 'visible');
                         gameOverDiv.style.display = 'block';
-                        if (isNewRecord && this.bestStreak > 1) {
-                            void gameOverDiv.offsetWidth;
-                            gameOverDiv.classList.add('new-record-flash');
-                        }
+                        void gameOverDiv.offsetWidth;
+                        gameOverDiv.classList.add('visible');
+                        setTimeout(() => {
+                            gameOverDiv.classList.remove('visible');
+                            if (isNewRecord && this.bestStreak > 1) {
+                                gameOverDiv.classList.add('new-record-flash');
+                            }
+                            this.animateScoreTally(this.score);
+                        }, 450);
                     }, 750);
                 } else {
                     gameOverText.innerHTML = '💚 Computer Wins! 💚<br>You were overwhelmed by spinach!';
@@ -2872,7 +2893,7 @@
                         lossMsg += (lossMsg ? '<br>' : '') + `<span style="font-size:15px;color:#e67e22;">Best combo: <strong>x${this.bestCombo}</strong></span>`;
                     }
                     if (this.score > 0) {
-                        lossMsg += (lossMsg ? '<br>' : '') + `<span style="font-size:15px;">Score: <strong style="color:#2980b9">${this.score}</strong></span>`;
+                        lossMsg += (lossMsg ? '<br>' : '') + `<span style="font-size:15px;">Score: <strong style="color:#2980b9" id="scoreTally">0</strong></span>`;
                     }
                     streakInfo.innerHTML = lossMsg;
                     this.winStreak = 0;
@@ -2888,14 +2909,40 @@
                     this.sounds.playHurl();
                     setTimeout(() => {
                         this.celebrating = false;
-                        gameOverDiv.classList.remove('new-record-flash');
+                        gameOverDiv.classList.remove('new-record-flash', 'visible');
                         gameOverDiv.style.display = 'block';
+                        void gameOverDiv.offsetWidth;
+                        gameOverDiv.classList.add('visible');
+                        setTimeout(() => {
+                            gameOverDiv.classList.remove('visible');
+                            this.animateScoreTally(this.score);
+                        }, 450);
                     }, 500);
                 }
 
                 if (window.gameAnalytics) {
                     window.gameAnalytics.trackGameEnd(winner);
                 }
+            }
+
+            animateScoreTally(finalScore) {
+                const el = document.getElementById('scoreTally');
+                if (!el || finalScore <= 0) return;
+                const steps = Math.min(finalScore, 55);
+                const intervalMs = Math.max(16, Math.floor(1100 / steps));
+                const increment = finalScore / steps;
+                let current = 0;
+                const timer = setInterval(() => {
+                    current = Math.min(current + increment, finalScore);
+                    el.textContent = Math.floor(current);
+                    this.sounds.playScoreTick();
+                    if (current >= finalScore) {
+                        el.textContent = finalScore;
+                        clearInterval(timer);
+                        // Celebratory ding on completion
+                        this.sounds.playComboSound(4);
+                    }
+                }, intervalMs);
             }
 
             gameLoop() {
@@ -2912,7 +2959,9 @@
         }
 
         function restartGame() {
-            document.getElementById('gameOver').style.display = 'none';
+            const go = document.getElementById('gameOver');
+            go.style.display = 'none';
+            go.classList.remove('visible', 'new-record-flash');
             new Game();
         }
 
