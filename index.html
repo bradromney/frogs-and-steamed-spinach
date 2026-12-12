@@ -1284,7 +1284,9 @@
                         this.updateInstabilityDisplay();
                         this.handleCombo(projectile.owner === 'player');
                         if (projectile.owner === 'player') {
+                            const frogPts = Math.round(50 * Math.max(1, this.playerCombo) * this.getScoreMultiplier());
                             this.addScore(50 * Math.max(1, this.playerCombo));
+                            this.floatingNumbers.push({ x: this.player.x + this.player.width / 2, y: this.player.y - 10, value: `+${frogPts}`, life: 0, maxLife: 55, scoreGain: true });
                         }
 
                         // Track hit
@@ -1317,7 +1319,9 @@
                         this.updateHealthDisplay();
                         this.handleCombo(projectile.owner === 'player');
                         if (projectile.owner === 'player') {
+                            const spinPts = Math.round(Math.round(dmg) * Math.max(1, this.playerCombo) * this.getScoreMultiplier());
                             this.addScore(Math.round(dmg) * Math.max(1, this.playerCombo));
+                            this.floatingNumbers.push({ x: this.player.x + this.player.width / 2, y: this.player.y - 10, value: `+${spinPts}`, life: 0, maxLife: 55, scoreGain: true });
                         }
 
                         // Track hit
@@ -2124,7 +2128,7 @@
 
                 // Update floating numbers
                 for (let i = this.floatingNumbers.length - 1; i >= 0; i--) {
-                    this.floatingNumbers[i].y -= this.floatingNumbers[i].combo ? 0.6 : this.floatingNumbers[i].comboBreak ? -0.5 : 1.5;
+                    this.floatingNumbers[i].y -= this.floatingNumbers[i].combo ? 0.6 : this.floatingNumbers[i].comboBreak ? -0.5 : this.floatingNumbers[i].scoreGain ? 2.2 : 1.5;
                     this.floatingNumbers[i].life++;
                     if (this.floatingNumbers[i].life >= this.floatingNumbers[i].maxLife) {
                         this.floatingNumbers.splice(i, 1);
@@ -2405,6 +2409,11 @@
                         this.ctx.font = `${Math.round(15 * scale)}px 'Press Start 2P', monospace`;
                         this.ctx.fillStyle = '#ff4444';
                         this.ctx.lineWidth = 4;
+                    } else if (n.scoreGain) {
+                        const scale = 1.0 + (1 - n.life / n.maxLife) * 0.45;
+                        this.ctx.font = `${Math.round(10 * scale)}px 'Press Start 2P', monospace`;
+                        this.ctx.fillStyle = '#ffd700';
+                        this.ctx.lineWidth = 2;
                     } else {
                         const scale = 1 + (1 - n.life / n.maxLife) * 0.4;
                         this.ctx.font = `${Math.round(12 * scale)}px 'Press Start 2P', monospace`;
