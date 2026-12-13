@@ -609,6 +609,34 @@
                 this.createSound(freq, 0.032, 'square', 0.032);
             }
 
+            playTimeSlowSound() {
+                if (!this.context) return;
+                // Deep descending sine sweep — classic "time stretching" whoosh
+                const osc = this.context.createOscillator();
+                const gain = this.context.createGain();
+                osc.connect(gain);
+                gain.connect(this.context.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(220, this.context.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(55, this.context.currentTime + 0.9);
+                gain.gain.setValueAtTime(0.08, this.context.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.context.currentTime + 1.0);
+                osc.start(this.context.currentTime);
+                osc.stop(this.context.currentTime + 1.0);
+                // High shimmer on top
+                const osc2 = this.context.createOscillator();
+                const gain2 = this.context.createGain();
+                osc2.connect(gain2);
+                gain2.connect(this.context.destination);
+                osc2.type = 'triangle';
+                osc2.frequency.setValueAtTime(880, this.context.currentTime);
+                osc2.frequency.exponentialRampToValueAtTime(220, this.context.currentTime + 0.5);
+                gain2.gain.setValueAtTime(0.03, this.context.currentTime);
+                gain2.gain.exponentialRampToValueAtTime(0.001, this.context.currentTime + 0.5);
+                osc2.start(this.context.currentTime);
+                osc2.stop(this.context.currentTime + 0.5);
+            }
+
             startBackgroundMusic() {
                 if (!this.context || this.bgMusicPlaying) return;
                 this.bgMusicPlaying = true;
@@ -760,6 +788,8 @@
                 this.perfectTimer = 0;
                 this.killFlashTimer = 0;
                 this.hitImpactFlash = 0;
+                this.koSlowFrames = 0;
+                this.loopFrame = 0;
                 this.koCharacter = null;
                 this.koAngle = 0;
                 this.koDustSpawned = false;
@@ -2228,6 +2258,18 @@
                 this.ctx.fillStyle = '#87ceeb';
                 this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
+                // Cinematic slow-mo zoom — zooms toward the downed character while koSlowFrames is active
+                this.ctx.save();
+                if (this.koSlowFrames > 0 && this.koCharacter) {
+                    const p = Math.min(1, this.koSlowFrames / 60);
+                    const scale = 1 + p * 0.04;
+                    const cx = this.koCharacter.x + this.koCharacter.width / 2;
+                    const cy = this.koCharacter.y + this.koCharacter.height / 2;
+                    this.ctx.translate(cx, cy);
+                    this.ctx.scale(scale, scale);
+                    this.ctx.translate(-cx, -cy);
+                }
+
                 this.drawBackground();
 
                 // Apply screen shake
@@ -2486,6 +2528,7 @@
                 });
 
                 this.ctx.restore(); // end screen shake translate
+                this.ctx.restore(); // end slow-mo zoom
 
                 // Hit impact flash — brief white bloom every time a projectile lands
                 if (this.hitImpactFlash > 0) {
@@ -2817,6 +2860,7 @@
             endGame(winner) {
                 this.gameRunning = false;
                 this.sounds.stopBackgroundMusic();
+                this.newHiScoreFlashTimer = 0; // cleared here; game-over screen handles record display
                 const gameOverDiv = document.getElementById('gameOver');
                 const gameOverText = document.getElementById('gameOverText');
                 const streakInfo = document.getElementById('streakInfo');
@@ -2862,6 +2906,8 @@
                     this.koCharacter = this.ai;
                     this.koAngle = 0;
                     this.koDustSpawned = false;
+                    this.koSlowFrames = 60; // cinematic slow-mo for the win KO
+                    this.sounds.playTimeSlowSound();
                     this.spawnConfetti(this.ai.x + this.ai.width / 2, this.ai.y + this.ai.height / 2);
 
                     if (isNewRecord && this.bestStreak > 1) {
@@ -2906,6 +2952,8 @@
                     this.koCharacter = this.player;
                     this.koAngle = 0;
                     this.koDustSpawned = false;
+                    this.koSlowFrames = 36; // cinematic slow-mo for the loss KO
+                    this.sounds.playTimeSlowSound();
                     this.sounds.playHurl();
                     setTimeout(() => {
                         this.celebrating = false;
@@ -2946,7 +2994,12 @@
             }
 
             gameLoop() {
-                if (this.hitStopFrames > 0) {
+                this.loopFrame++;
+                if (this.koSlowFrames > 0) {
+                    // Slow-mo: run update at ~1/3 real speed for a cinematic KO moment
+                    this.koSlowFrames--;
+                    if (this.loopFrame % 3 === 0) this.update();
+                } else if (this.hitStopFrames > 0) {
                     this.hitStopFrames--;
                 } else {
                     this.update();
