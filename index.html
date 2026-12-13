@@ -793,6 +793,9 @@
                 this.koCharacter = null;
                 this.koAngle = 0;
                 this.koDustSpawned = false;
+                this.koBurstTimer = 0;
+                this.koBurstX = 0;
+                this.koBurstY = 0;
                 this.chargeFrame = 0;
                 this.maxChargeFired = false;
                 this.roundIntro = { active: true, timer: 0 };
@@ -2188,6 +2191,7 @@
                 if (this.playerHurtFrames > 0) this.playerHurtFrames--;
                 if (this.perfectTimer > 0) this.perfectTimer--;
                 if (this.koTextTimer > 0) this.koTextTimer--;
+                if (this.koBurstTimer > 0) this.koBurstTimer--;
                 if (this.newHiScoreFlashTimer > 0) this.newHiScoreFlashTimer--;
                 if (this.hitImpactFlash > 0) this.hitImpactFlash--;
 
@@ -2214,6 +2218,9 @@
                         this.koDustSpawned = true;
                         const px = this.koCharacter.x + this.koCharacter.width / 2;
                         const py = this.koCharacter.y + this.koCharacter.height;
+                        this.koBurstX = px;
+                        this.koBurstY = py;
+                        this.koBurstTimer = 20;
                         const dustColors = ['#c8a96e', '#b8976a', '#d4b483'];
                         for (let i = 0; i < 14; i++) {
                             const a = -Math.PI + Math.random() * Math.PI;
@@ -2526,6 +2533,40 @@
                     this.ctx.fillText(text, n.x, n.y);
                     this.ctx.restore();
                 });
+
+                // KO impact starburst — 24-spoke manga-style star bursts from the fall point
+                if (this.koBurstTimer > 0) {
+                    const progress = 1 - (this.koBurstTimer / 20);
+                    const alpha = (1 - progress) * 0.9;
+                    const count = 12;
+                    const minR = progress * 12;
+                    const maxR = 18 + progress * 62;
+                    const color = this.koWinner === 'player' ? '#ffd700' : '#ff4455';
+                    this.ctx.save();
+                    this.ctx.lineCap = 'round';
+                    // Primary long spokes
+                    this.ctx.globalAlpha = alpha;
+                    this.ctx.strokeStyle = color;
+                    this.ctx.lineWidth = 2.5 + (1 - progress) * 2.5;
+                    for (let i = 0; i < count; i++) {
+                        const a = (i / count) * Math.PI * 2;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(this.koBurstX + Math.cos(a) * minR, this.koBurstY + Math.sin(a) * minR);
+                        this.ctx.lineTo(this.koBurstX + Math.cos(a) * maxR, this.koBurstY + Math.sin(a) * maxR);
+                        this.ctx.stroke();
+                    }
+                    // Secondary shorter spokes offset by half-step for a denser star shape
+                    this.ctx.lineWidth = 1.5 + (1 - progress) * 1.5;
+                    for (let i = 0; i < count; i++) {
+                        const a = ((i + 0.5) / count) * Math.PI * 2;
+                        const shortMax = 10 + progress * 34;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(this.koBurstX + Math.cos(a) * minR, this.koBurstY + Math.sin(a) * minR);
+                        this.ctx.lineTo(this.koBurstX + Math.cos(a) * shortMax, this.koBurstY + Math.sin(a) * shortMax);
+                        this.ctx.stroke();
+                    }
+                    this.ctx.restore();
+                }
 
                 this.ctx.restore(); // end screen shake translate
                 this.ctx.restore(); // end slow-mo zoom
