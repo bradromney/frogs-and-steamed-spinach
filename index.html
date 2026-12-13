@@ -766,6 +766,7 @@
                 this.splats = [];
                 this.particles = [];
                 this.ripples = [];
+                this.comicTexts = [];
                 this.screenShake = { x: 0, y: 0, intensity: 0, duration: 0 };
                 this.floatingNumbers = [];
                 this.playerGhostHealth = 100;
@@ -1316,6 +1317,7 @@
                         this.triggerScreenShake(4, 8);
                         this.spawnImpactParticles(projectile.x, projectile.y, 'frog');
                         this.spawnRipple(projectile.x, projectile.y, 'frog');
+                        this.spawnComicText(projectile.x, projectile.y, 'frog', target === this.player);
                         this.spawnFloatingNumber(target.x + target.width / 2, target.y, 'STUNNED');
 
                         setTimeout(() => {
@@ -1360,6 +1362,7 @@
                         this.createSplat(projectile.x, projectile.y, 'spinach');
                         this.spawnImpactParticles(projectile.x, projectile.y, 'spinach');
                         this.spawnRipple(projectile.x, projectile.y, 'spinach');
+                        this.spawnComicText(projectile.x, projectile.y, 'spinach', target === this.player);
                         this.sounds.playSpinachSplat();
                         this.sounds.playHurl();
                         this.spawnFloatingNumber(target.x + target.width / 2, target.y, dmg);
@@ -1489,6 +1492,26 @@
                     life: 0,
                     maxLife: isSpinach ? 22 : 17,
                     color: isSpinach ? '#b4f0ff' : '#a0ffa0'
+                });
+            }
+
+            spawnComicText(x, y, type, isPlayerHit) {
+                const frogPlayerHit = ['BONK!', 'OOF!', 'ZAP!', 'UGH!'];
+                const frogAIHit    = ['POW!',  'WHAM!', 'THWAP!', 'BOING!'];
+                const spinPlayerHit = ['YUCK!', 'BLEGH!', 'SLAP!', 'YIKES!'];
+                const spinAIHit    = ['SPLAT!', 'SQUISH!', 'GROSS!', 'EWWW!'];
+                const pool = type === 'frog'
+                    ? (isPlayerHit ? frogPlayerHit : frogAIHit)
+                    : (isPlayerHit ? spinPlayerHit : spinAIHit);
+                const word = pool[Math.floor(Math.random() * pool.length)];
+                this.comicTexts.push({
+                    x, y: y - 24,
+                    word,
+                    bgColor: isPlayerHit ? '#ff4455' : '#ffd700',
+                    textColor: isPlayerHit ? '#ffffff' : '#000000',
+                    life: 0,
+                    maxLife: 42,
+                    rot: (Math.random() - 0.5) * 0.52
                 });
             }
 
@@ -2152,7 +2175,13 @@
                     r.radius += (r.maxRadius - r.radius) * 0.20;
                     if (r.life >= r.maxLife) this.ripples.splice(i, 1);
                 }
-                
+
+                // Update comic hit texts
+                for (let i = this.comicTexts.length - 1; i >= 0; i--) {
+                    this.comicTexts[i].life++;
+                    if (this.comicTexts[i].life >= this.comicTexts[i].maxLife) this.comicTexts.splice(i, 1);
+                }
+
                 // Reduce instability over time
                 this.player.instability = Math.max(0, this.player.instability - 0.1);
                 this.ai.instability = Math.max(0, this.ai.instability - 0.1);
@@ -2392,6 +2421,48 @@
                     this.ctx.beginPath();
                     this.ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
                     this.ctx.stroke();
+                    this.ctx.restore();
+                });
+
+                // Comic book hit words — jagged star burst with impact text at collision point
+                this.comicTexts.forEach(ct => {
+                    const t = ct.life / ct.maxLife;
+                    const alpha = t > 0.68 ? (1 - (t - 0.68) / 0.32) : 1;
+                    if (alpha < 0.01) return;
+                    const overshoot = ct.life < 7 ? 1.55 - ct.life * (0.55 / 7) : 1.0;
+                    this.ctx.save();
+                    this.ctx.globalAlpha = alpha;
+                    this.ctx.translate(ct.x, ct.y);
+                    this.ctx.rotate(ct.rot);
+                    this.ctx.scale(overshoot, overshoot);
+
+                    // Jagged 8-pointed star burst background
+                    const spikes = 8;
+                    const outerR = 40;
+                    const innerR = 22;
+                    this.ctx.fillStyle = ct.bgColor;
+                    this.ctx.strokeStyle = '#000000';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.beginPath();
+                    for (let i = 0; i < spikes * 2; i++) {
+                        const r = i % 2 === 0 ? outerR : innerR;
+                        const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
+                        if (i === 0) this.ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                        else this.ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+                    }
+                    this.ctx.closePath();
+                    this.ctx.fill();
+                    this.ctx.stroke();
+
+                    // Impact word
+                    this.ctx.textAlign = 'center';
+                    this.ctx.textBaseline = 'middle';
+                    this.ctx.font = `10px 'Press Start 2P', monospace`;
+                    this.ctx.lineWidth = 3.5;
+                    this.ctx.strokeStyle = '#000000';
+                    this.ctx.strokeText(ct.word, 0, 0);
+                    this.ctx.fillStyle = ct.textColor;
+                    this.ctx.fillText(ct.word, 0, 0);
                     this.ctx.restore();
                 });
 
