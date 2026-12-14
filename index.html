@@ -609,6 +609,16 @@
                 this.createSound(freq, 0.032, 'square', 0.032);
             }
 
+            playCountdownTick(n) {
+                // Ascending pitch: 3=low, 2=mid, 1=high + extra punch
+                const freqs = { 3: 523, 2: 659, 1: 880 };
+                const freq = freqs[n] || 523;
+                this.createSound(freq, 0.14, 'square', 0.14);
+                if (n === 1) {
+                    setTimeout(() => this.createSound(freq * 1.5, 0.10, 'triangle', 0.09), 55);
+                }
+            }
+
             playTimeSlowSound() {
                 if (!this.context) return;
                 // Deep descending sine sweep — classic "time stretching" whoosh
@@ -2188,8 +2198,11 @@
                     this.roundIntro.timer++;
                     if (this.roundIntro.timer === 15 && this.winStreak > 0) this.sounds.playLevelWarn(this.winStreak + 1);
                     if (this.roundIntro.timer === 20) this.sounds.playRoundStart();
-                    if (this.roundIntro.timer === 45) this.sounds.playFight();
-                    if (this.roundIntro.timer >= 75) this.roundIntro.active = false;
+                    if (this.roundIntro.timer === 45) this.sounds.playCountdownTick(3);
+                    if (this.roundIntro.timer === 63) this.sounds.playCountdownTick(2);
+                    if (this.roundIntro.timer === 81) this.sounds.playCountdownTick(1);
+                    if (this.roundIntro.timer === 99) this.sounds.playFight();
+                    if (this.roundIntro.timer >= 129) this.roundIntro.active = false;
                     return;
                 }
 
@@ -3005,9 +3018,44 @@
                             }
                         }
                     }
+                } else if (t < 99) {
+                    // 3-2-1 countdown phase — dark overlay stays at 0.45
+                    this.ctx.globalAlpha = 1;
+                    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+                    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                    // Which countdown number and frame within its 18-frame window
+                    const countT = t - 45;
+                    const numIndex = Math.floor(countT / 18); // 0=3, 1=2, 2=1
+                    const frameIn = countT % 18;
+                    const countNum = 3 - numIndex;
+                    const countColors = ['#ffffff', '#ffd700', '#ff4455']; // 3=white, 2=yellow, 1=red
+                    const color = countColors[numIndex] || '#ffffff';
+
+                    // Punch in with overshoot, then hold, then fade
+                    const overshoot = frameIn < 6 ? 1 + (1 - frameIn / 6) * 0.65 : 1.0;
+                    const fadeAlpha = frameIn >= 14 ? 1 - (frameIn - 14) / 4 : 1;
+                    this.ctx.globalAlpha = Math.max(0, fadeAlpha);
+                    this.ctx.font = `${Math.round(80 * overshoot)}px 'Press Start 2P', monospace`;
+                    this.ctx.lineWidth = 16;
+                    this.ctx.strokeStyle = '#000';
+                    this.ctx.strokeText(String(countNum), cx, cy + 10);
+                    this.ctx.fillStyle = color;
+                    this.ctx.fillText(String(countNum), cx, cy + 10);
+
+                    // Brief flash ring on punch-in frame
+                    if (frameIn < 4) {
+                        const ringAlpha = (1 - frameIn / 4) * 0.55;
+                        this.ctx.globalAlpha = ringAlpha;
+                        this.ctx.strokeStyle = color;
+                        this.ctx.lineWidth = 4;
+                        this.ctx.beginPath();
+                        this.ctx.arc(cx, cy + 10, 55 + frameIn * 12, 0, Math.PI * 2);
+                        this.ctx.stroke();
+                    }
                 } else {
                     // "FIGHT!" phase
-                    const fightT = t - 45;
+                    const fightT = t - 99;
 
                     // Dark overlay fades out
                     const overlayAlpha = 0.45 * Math.max(0, 1 - fightT / 18);
