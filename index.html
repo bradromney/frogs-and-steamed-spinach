@@ -356,6 +356,21 @@
             border-radius: 0;
             box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.25);
         }
+
+        @keyframes scoreUpdatePop {
+            0%   { transform: scale(1);    filter: brightness(1); }
+            30%  { transform: scale(1.48); filter: brightness(2.6); }
+            65%  { transform: scale(0.94); filter: brightness(1.1); }
+            100% { transform: scale(1);    filter: brightness(1); }
+        }
+        .score-pop { animation: scoreUpdatePop 0.22s ease-out; }
+
+        @keyframes bestScoreFlash {
+            0%   { filter: brightness(1); }
+            20%  { filter: brightness(3.5); }
+            100% { filter: brightness(1); }
+        }
+        .best-score-flash { display: inline-block; animation: bestScoreFlash 0.55s ease-out; }
     </style>
 </head>
 <body>
@@ -1691,7 +1706,12 @@
             addScore(points) {
                 this.score += Math.round(points * this.getScoreMultiplier());
                 const el = document.getElementById('scoreDisplay');
-                if (el) el.textContent = this.score;
+                if (el) {
+                    el.textContent = this.score;
+                    el.classList.remove('score-pop');
+                    void el.offsetWidth;
+                    el.classList.add('score-pop');
+                }
                 if (this.gameRunning && this.score > this.prevBestScore && !this.newHiScoreFired) {
                     this.newHiScoreFired = true;
                     this.newHiScoreFlashTimer = 160;
@@ -1701,7 +1721,12 @@
                     this.bestScore = this.score;
                     localStorage.setItem('bestScore', this.bestScore);
                     const bel = document.getElementById('bestScoreDisplay');
-                    if (bel) bel.textContent = this.bestScore;
+                    if (bel) {
+                        bel.textContent = this.bestScore;
+                        bel.classList.remove('best-score-flash');
+                        void bel.offsetWidth;
+                        bel.classList.add('best-score-flash');
+                    }
                 }
             }
 
