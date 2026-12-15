@@ -856,6 +856,7 @@
                 this.koBurstTimer = 0;
                 this.koBurstX = 0;
                 this.koBurstY = 0;
+                this.victoryPose = 0;
                 this.chargeFrame = 0;
                 this.maxChargeFired = false;
                 this.roundIntro = { active: true, timer: 0 };
@@ -1759,10 +1760,18 @@
 
                 // Idle breathing bob — gentle vertical oscillation when standing still
                 const idleActive = !character.isMoving && !character.stunned &&
-                    !(character.hitFlash > 0) && !(isPlayer && this.charging);
+                    !(character.hitFlash > 0) && !(isPlayer && this.charging) &&
+                    !(isPlayer && this.victoryPose > 0);
                 if (idleActive) {
                     const phase = isPlayer ? 0 : Math.PI * 0.6;
                     this.ctx.translate(0, Math.sin(Date.now() * 0.0025 + phase) * 2.5);
+                }
+
+                // Victory jump — player bounces when winning (count-down over 55 frames)
+                if (isPlayer && this.victoryPose > 0) {
+                    const v = this.victoryPose;
+                    const jumpY = -Math.abs(Math.sin(v * Math.PI / 20)) * 20 * (v / 55);
+                    this.ctx.translate(0, jumpY);
                 }
 
                 // Squash & stretch — hit squash (wide/short on impact), charge anticipation (tall/narrow)
@@ -1853,6 +1862,15 @@
                     this.ctx.beginPath();
                     this.ctx.arc(character.x + 35, character.y + 10, 3.5, Math.PI, 2 * Math.PI);
                     this.ctx.stroke();
+                } else if (isPlayer && this.victoryPose > 0) {
+                    // Happy arc eyes — ^__^ joy expression
+                    this.ctx.lineWidth = 2.5;
+                    this.ctx.beginPath();
+                    this.ctx.arc(character.x + 25, character.y + 14, 3.5, 0, Math.PI);
+                    this.ctx.stroke();
+                    this.ctx.beginPath();
+                    this.ctx.arc(character.x + 35, character.y + 12, 3.5, 0, Math.PI);
+                    this.ctx.stroke();
                 } else if (character.health < 15) {
                     // Wide scared eyes — visible whites + tiny pupils
                     this.ctx.fillStyle = '#fff';
@@ -1912,6 +1930,16 @@
                     this.ctx.ellipse(character.x + 30, character.y + 21, 6, 5, 0, 0, Math.PI * 2);
                     this.ctx.fill();
                     this.ctx.stroke();
+                } else if (isPlayer && this.victoryPose > 0) {
+                    // Big open grin — cheering mouth with dark interior
+                    this.ctx.lineWidth = 2.5;
+                    this.ctx.fillStyle = '#cc2200';
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(character.x + 23, character.y + 19);
+                    this.ctx.quadraticCurveTo(character.x + 30, character.y + 27, character.x + 37, character.y + 19);
+                    this.ctx.closePath();
+                    this.ctx.fill();
+                    this.ctx.stroke();
                 } else if (character.health < 15) {
                     // Open O mouth — shocked
                     this.ctx.lineWidth = 2;
@@ -1966,22 +1994,32 @@
                     this.ctx.restore();
                 }
                 
-                // Arms — swing opposite to legs during walk, gentle idle sway when still
-                const armSwing = (character.isMoving && !character.stunned)
-                    ? -Math.sin(character.walkPhase) * 8
-                    : Math.sin(Date.now() * 0.0015) * 2;
-                this.ctx.beginPath();
-                this.ctx.moveTo(character.x + 15, character.y + 35);
-                this.ctx.quadraticCurveTo(
-                    character.x + 5, character.y + 40 + armSwing,
-                    character.x + 8, character.y + 50 + armSwing
-                );
-                this.ctx.moveTo(character.x + 45, character.y + 35);
-                this.ctx.quadraticCurveTo(
-                    character.x + 55, character.y + 40 - armSwing,
-                    character.x + 52, character.y + 50 - armSwing
-                );
-                this.ctx.stroke();
+                // Arms — raised in victory, or normal swing/sway
+                if (isPlayer && this.victoryPose > 0) {
+                    const wave = Math.sin(this.victoryPose * 0.28) * 5;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(character.x + 15, character.y + 35);
+                    this.ctx.quadraticCurveTo(character.x + 2, character.y + 15 + wave, character.x + 8, character.y + 2 + wave);
+                    this.ctx.moveTo(character.x + 45, character.y + 35);
+                    this.ctx.quadraticCurveTo(character.x + 58, character.y + 15 - wave, character.x + 52, character.y + 2 - wave);
+                    this.ctx.stroke();
+                } else {
+                    const armSwing = (character.isMoving && !character.stunned)
+                        ? -Math.sin(character.walkPhase) * 8
+                        : Math.sin(Date.now() * 0.0015) * 2;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(character.x + 15, character.y + 35);
+                    this.ctx.quadraticCurveTo(
+                        character.x + 5, character.y + 40 + armSwing,
+                        character.x + 8, character.y + 50 + armSwing
+                    );
+                    this.ctx.moveTo(character.x + 45, character.y + 35);
+                    this.ctx.quadraticCurveTo(
+                        character.x + 55, character.y + 40 - armSwing,
+                        character.x + 52, character.y + 50 - armSwing
+                    );
+                    this.ctx.stroke();
+                }
 
                 // Legs — alternating step cycle during movement
                 const legSwing = (character.isMoving && !character.stunned)
@@ -2373,6 +2411,9 @@
                         this.sounds.playKOThud();
                     }
                 }
+
+                // Victory pose countdown
+                if (this.victoryPose > 0) this.victoryPose--;
 
                 // Low-health heartbeat pulse — beats faster when critically low
                 if (this.player.health > 0 && this.player.health < 30) {
@@ -3168,6 +3209,7 @@
                     this.koAngle = 0;
                     this.koDustSpawned = false;
                     this.koSlowFrames = 60; // cinematic slow-mo for the win KO
+                    this.victoryPose = 55; // player victory jump + raised arms
                     this.sounds.playTimeSlowSound();
                     this.spawnConfetti(this.ai.x + this.ai.width / 2, this.ai.y + this.ai.height / 2);
 
