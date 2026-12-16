@@ -1294,6 +1294,7 @@
                     p.x += p.vx;
                     p.y += p.vy;
                     p.life++;
+                    if (p.ricochetFlash > 0) p.ricochetFlash--;
 
                     // Gravity for spinach
                     if (p.type === 'spinach') {
@@ -1325,12 +1326,16 @@
                             p.wallBounces = (p.wallBounces || 0) + 1;
                             this.spawnWallDustPuff(p.x, p.y, 1);
                             this.sounds.playFrogBounce();
+                            this._spawnRicochetSparkle(p.x, p.y, 1);
+                            p.ricochetFlash = 14;
                         } else if (p.x >= this.canvas.width - 8 && p.vx > 0) {
                             p.x = this.canvas.width - 8;
                             p.vx = -Math.abs(p.vx) * 0.72;
                             p.wallBounces = (p.wallBounces || 0) + 1;
                             this.spawnWallDustPuff(p.x, p.y, -1);
                             this.sounds.playFrogBounce();
+                            this._spawnRicochetSparkle(p.x, p.y, -1);
+                            p.ricochetFlash = 14;
                         }
                     }
 
@@ -1557,6 +1562,27 @@
                         color: dustColors[Math.floor(Math.random() * dustColors.length)]
                     });
                 }
+            }
+
+            _spawnRicochetSparkle(x, y, dir) {
+                // Gold-green sparkle burst at the wall for a frog ricochet
+                const sparkColors = ['#ffd700', '#ffffa0', '#adff2f', '#c8ff70'];
+                const baseAngle = dir > 0 ? 0 : Math.PI;
+                for (let i = 0; i < 9; i++) {
+                    const angle = baseAngle + (Math.random() - 0.5) * Math.PI * 1.1;
+                    const spd = 2 + Math.random() * 3.5;
+                    this.particles.push({
+                        x: x + (Math.random() - 0.5) * 8,
+                        y: y + (Math.random() - 0.5) * 8,
+                        vx: Math.cos(angle) * spd,
+                        vy: Math.sin(angle) * spd - 0.6,
+                        life: 0,
+                        maxLife: 14 + Math.random() * 10,
+                        size: 2.5 + Math.random() * 2.5,
+                        color: sparkColors[Math.floor(Math.random() * sparkColors.length)]
+                    });
+                }
+                this.ripples.push({ x, y, radius: 4, maxRadius: 38, life: 0, maxLife: 13, color: '#ffd700' });
             }
 
             triggerScreenShake(intensity, duration) {
@@ -2102,12 +2128,14 @@
             drawProjectile(projectile) {
                 this.ctx.save();
 
-                // Motion trail
-                const trailColor = projectile.type === 'frog' ? '#90ee90' : '#228B22';
+                // Motion trail — gold tint briefly after a wall ricochet
+                const trailColor = projectile.ricochetFlash > 0
+                    ? '#ffd700'
+                    : (projectile.type === 'frog' ? '#90ee90' : '#228B22');
                 for (let i = 0; i < projectile.trail.length; i++) {
                     const t = projectile.trail[i];
                     const frac = i / projectile.trail.length;
-                    this.ctx.globalAlpha = frac * 0.35;
+                    this.ctx.globalAlpha = frac * (projectile.ricochetFlash > 0 ? 0.55 : 0.35);
                     this.ctx.fillStyle = trailColor;
                     this.ctx.beginPath();
                     this.ctx.arc(t.x, t.y, frac * 4, 0, Math.PI * 2);
