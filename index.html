@@ -694,12 +694,13 @@
                 let mt = this.context.currentTime + 0.1;
                 let bt = this.context.currentTime + 0.1;
 
-                // Percussion: kick on every beat (steps 0,8,16,24), snare on beats 2&4 (8,24)
+                // Percussion: kick on every beat (0,8,16,24), snare on 2&4 (8,24), hi-hat on 8ths (0,4,8,…28)
                 // Each step = one sixteenth note; pattern loops every 32 steps (one measure)
                 let pt = this.context.currentTime + 0.1;
                 let pi = 0;
                 const KK = new Set([0, 8, 16, 24]);
                 const SN = new Set([8, 24]);
+                const HH = new Set([0, 4, 8, 12, 16, 20, 24, 28]);
 
                 const sched = (freq, t, dur, vol) => {
                     const o = this.context.createOscillator();
@@ -762,6 +763,19 @@
                             g2.gain.setValueAtTime(0.022, pt);
                             g2.gain.exponentialRampToValueAtTime(0.001, pt + 0.028);
                             o2.start(pt); o2.stop(pt + 0.028);
+                        }
+                        if (HH.has(st)) {
+                            // Hi-hat: two detuned squares (440 + 554 Hz) → chiptune metallic tick
+                            const oh1 = this.context.createOscillator();
+                            const oh2 = this.context.createOscillator();
+                            const gh = this.context.createGain();
+                            oh1.connect(gh); oh2.connect(gh); gh.connect(this.context.destination);
+                            oh1.type = 'square'; oh1.frequency.value = 440;
+                            oh2.type = 'square'; oh2.frequency.value = 554;
+                            gh.gain.setValueAtTime(0.011, pt);
+                            gh.gain.exponentialRampToValueAtTime(0.001, pt + 0.013);
+                            oh1.start(pt); oh1.stop(pt + 0.013);
+                            oh2.start(pt); oh2.stop(pt + 0.013);
                         }
                         pt += SIX;
                         pi++;
