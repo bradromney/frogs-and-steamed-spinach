@@ -694,6 +694,13 @@
                 let mt = this.context.currentTime + 0.1;
                 let bt = this.context.currentTime + 0.1;
 
+                // Percussion: kick on every beat (steps 0,8,16,24), snare on beats 2&4 (8,24)
+                // Each step = one sixteenth note; pattern loops every 32 steps (one measure)
+                let pt = this.context.currentTime + 0.1;
+                let pi = 0;
+                const KK = new Set([0, 8, 16, 24]);
+                const SN = new Set([8, 24]);
+
                 const sched = (freq, t, dur, vol) => {
                     const o = this.context.createOscillator();
                     const g = this.context.createGain();
@@ -722,6 +729,42 @@
                         sched(f, bt, d * SIX * 0.72, 0.032);
                         bt += d * SIX;
                         bi++;
+                    }
+                    while (pt < ahead) {
+                        const st = pi % 32;
+                        if (KK.has(st)) {
+                            // Kick: sine frequency sweep 90→45 Hz, punchy thump
+                            const o = this.context.createOscillator();
+                            const g = this.context.createGain();
+                            o.connect(g); g.connect(this.context.destination);
+                            o.type = 'sine';
+                            o.frequency.setValueAtTime(90, pt);
+                            o.frequency.exponentialRampToValueAtTime(45, pt + 0.065);
+                            g.gain.setValueAtTime(0.062, pt);
+                            g.gain.exponentialRampToValueAtTime(0.001, pt + 0.075);
+                            o.start(pt); o.stop(pt + 0.075);
+                        }
+                        if (SN.has(st)) {
+                            // Snare: square "crack" + triangle body for a chiptune chak
+                            const o = this.context.createOscillator();
+                            const g = this.context.createGain();
+                            o.connect(g); g.connect(this.context.destination);
+                            o.type = 'square';
+                            o.frequency.setValueAtTime(210, pt);
+                            g.gain.setValueAtTime(0.036, pt);
+                            g.gain.exponentialRampToValueAtTime(0.001, pt + 0.040);
+                            o.start(pt); o.stop(pt + 0.040);
+                            const o2 = this.context.createOscillator();
+                            const g2 = this.context.createGain();
+                            o2.connect(g2); g2.connect(this.context.destination);
+                            o2.type = 'triangle';
+                            o2.frequency.setValueAtTime(150, pt);
+                            g2.gain.setValueAtTime(0.022, pt);
+                            g2.gain.exponentialRampToValueAtTime(0.001, pt + 0.028);
+                            o2.start(pt); o2.stop(pt + 0.028);
+                        }
+                        pt += SIX;
+                        pi++;
                     }
                     this.bgTimer = setTimeout(tick, 50);
                 };
