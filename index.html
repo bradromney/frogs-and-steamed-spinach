@@ -380,6 +380,33 @@
             100% { transform: scale(1);    filter: brightness(1); }
         }
         .pip-fill-pop { animation: stenchPipFill 0.30s ease-out; }
+
+        .mute-btn {
+            position: fixed;
+            bottom: 10px;
+            right: 20px;
+            background: rgba(255,255,255,0.85);
+            border: 3px solid #000;
+            border-radius: 10px;
+            padding: 6px 14px;
+            font-family: 'Comic Neue', cursive;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 100;
+            transform: rotate(1deg);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+            transition: transform 0.1s ease, background 0.15s ease;
+        }
+        .mute-btn:hover {
+            background: rgba(255,255,255,0.98);
+            transform: rotate(-1deg) scale(1.06);
+        }
+        .mute-btn.muted {
+            background: rgba(220,220,220,0.85);
+            color: #888;
+            text-decoration: line-through;
+        }
     </style>
 </head>
 <body>
@@ -431,6 +458,8 @@
             Hold 'F' + Click to throw frogs (stuns opponent) | Click to throw spinach (damages) | WASD to move
         </div>
 
+        <button class="mute-btn" id="muteBtn" onclick="toggleMute()">SFX: ON</button>
+
         <div class="game-over" id="gameOver">
             <div id="gameOverText">Game Over!</div>
             <div id="streakInfo" style="margin: 12px 0; font-size: 17px;"></div>
@@ -443,7 +472,9 @@
             constructor() {
                 this.sounds = {};
                 this.context = null;
+                this.muted = localStorage.getItem('gameMuted') === 'true';
                 this.initAudio();
+                if (this.muted && this.context) this.context.suspend();
             }
 
             initAudio() {
@@ -452,6 +483,21 @@
                 } catch (e) {
                     console.log('Audio context not supported');
                 }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                localStorage.setItem('gameMuted', this.muted);
+                if (!this.context) return this.muted;
+                if (this.muted) {
+                    this._bgWasPlaying = this.bgMusicPlaying;
+                    this.stopBackgroundMusic();
+                    this.context.suspend();
+                } else {
+                    this.context.resume();
+                    if (this._bgWasPlaying) this.startBackgroundMusic();
+                }
+                return this.muted;
             }
 
             createSound(frequency, duration, type = 'sine', volume = 0.1) {
@@ -3423,18 +3469,39 @@
             const go = document.getElementById('gameOver');
             go.style.display = 'none';
             go.classList.remove('visible', 'new-record-flash');
-            new Game();
+            game = new Game();
+            updateMuteBtn();
+        }
+
+        function toggleMute() {
+            if (!game || !game.sounds) return;
+            game.sounds.toggleMute();
+            updateMuteBtn();
+        }
+
+        function updateMuteBtn() {
+            const btn = document.getElementById('muteBtn');
+            if (!btn || !game || !game.sounds) return;
+            const muted = game.sounds.muted;
+            btn.textContent = muted ? 'SFX: OFF' : 'SFX: ON';
+            btn.classList.toggle('muted', muted);
         }
 
         // Start the game
         let game = new Game();
+        updateMuteBtn();
 
-        // Enable audio context on first user interaction
+        // Enable audio context on first user interaction (skip if intentionally muted)
         document.addEventListener('click', () => {
-            if (game.sounds.context && game.sounds.context.state === 'suspended') {
+            if (game.sounds.context && game.sounds.context.state === 'suspended' && !game.sounds.muted) {
                 game.sounds.context.resume();
             }
         }, { once: true });
+
+        // M key toggles mute globally (single handler, not duplicated on game restart)
+        document.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'm') toggleMute();
+        });
 
         // Simple analytics tracking
         (function() {
