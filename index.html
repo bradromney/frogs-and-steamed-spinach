@@ -973,6 +973,7 @@
                     w: 55 + Math.random() * 75,
                     speed: 0.12 + Math.random() * 0.22
                 }));
+                this.crowdCheer = 0;
 
                 this.initEventListeners();
                 this.updateStreakDisplay();
@@ -1505,6 +1506,7 @@
                         if (target === this.player) { this.playerHurtFrames = Math.max(this.playerHurtFrames, 25); this.tookDamage = true; }
                         this.hitStopFrames = Math.max(this.hitStopFrames, 3);
                         this.hitImpactFlash = Math.max(this.hitImpactFlash, 4);
+                        this.crowdCheer = Math.max(this.crowdCheer, 20);
                         this.triggerScreenShake(4, 8);
                         this.spawnImpactParticles(projectile.x, projectile.y, 'frog');
                         this.spawnRipple(projectile.x, projectile.y, 'frog');
@@ -1556,6 +1558,7 @@
                         else { this.aiGhostDelay = 35; }
                         this.hitStopFrames = Math.max(this.hitStopFrames, 5);
                         this.hitImpactFlash = Math.max(this.hitImpactFlash, 6);
+                        this.crowdCheer = Math.max(this.crowdCheer, 28);
 
                         this.createSplat(projectile.x, projectile.y, 'spinach');
                         this.spawnImpactParticles(projectile.x, projectile.y, 'spinach');
@@ -2402,6 +2405,51 @@
                     ctx.beginPath(); ctx.arc(cx + r * 0.10, cy + r * 0.20, r * 0.52, 0, Math.PI * 2); ctx.fill();
                 });
                 ctx.restore();
+
+                this._drawCrowd();
+            }
+
+            _drawCrowd() {
+                const ctx = this.ctx;
+                const groundY = this.canvas.height - 20;
+                const t = Date.now();
+
+                // Crowd cheer: sine bounce that fades out as crowdCheer decrements to 0
+                const cheerFrac = this.crowdCheer / 50;
+                const cheerLift = cheerFrac > 0
+                    ? Math.abs(Math.sin(this.crowdCheer * 0.28)) * 14 * cheerFrac
+                    : 0;
+
+                // Three rows back-to-front: smaller + more transparent = further away
+                const rows = [
+                    { yBase: groundY - 68, figH: 15, spacing: 24, alpha: 0.17, color: '#3d1a66' },
+                    { yBase: groundY - 50, figH: 20, spacing: 20, alpha: 0.28, color: '#2a0d4d' },
+                    { yBase: groundY - 30, figH: 26, spacing: 17, alpha: 0.44, color: '#1a0030' },
+                ];
+
+                rows.forEach((row, ri) => {
+                    ctx.save();
+                    ctx.fillStyle = row.color;
+                    ctx.globalAlpha = row.alpha;
+                    const count = Math.ceil(this.canvas.width / row.spacing) + 2;
+                    const r = row.figH * 0.22;
+                    const rowLift = cheerLift * (1 - ri * 0.22);
+                    for (let i = 0; i < count; i++) {
+                        const x = i * row.spacing;
+                        const bobPhase = t * (0.00045 + (i % 7) * 0.00006) + i * 1.13;
+                        const bob = Math.sin(bobPhase) * 2 + rowLift;
+                        const figBottom = row.yBase + bob;
+                        // Head
+                        ctx.beginPath();
+                        ctx.arc(x, figBottom - row.figH * 0.72, r, 0, Math.PI * 2);
+                        ctx.fill();
+                        // Upper body
+                        ctx.beginPath();
+                        ctx.ellipse(x, figBottom - row.figH * 0.3, row.figH * 0.27, row.figH * 0.38, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                });
             }
 
             update() {
@@ -2508,6 +2556,7 @@
                 if (this.koBurstTimer > 0) this.koBurstTimer--;
                 if (this.newHiScoreFlashTimer > 0) this.newHiScoreFlashTimer--;
                 if (this.hitImpactFlash > 0) this.hitImpactFlash--;
+                if (this.crowdCheer > 0) this.crowdCheer--;
 
                 // Ghost health bars — hold briefly after a hit, then drain toward real health
                 if (this.playerGhostDelay > 0) {
@@ -3356,6 +3405,7 @@
                     this.koTextTimer = 44;
                     this.koWinner = 'player';
                     this.killFlashTimer = 12;
+                    this.crowdCheer = 50;
                     this.koCharacter = this.ai;
                     this.koAngle = 0;
                     this.koDustSpawned = false;
@@ -3407,6 +3457,7 @@
                     this.koAngle = 0;
                     this.koDustSpawned = false;
                     this.koSlowFrames = 36; // cinematic slow-mo for the loss KO
+                    this.crowdCheer = 50;
                     this.sounds.playTimeSlowSound();
                     this.sounds.playHurl();
                     setTimeout(() => {
