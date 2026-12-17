@@ -918,6 +918,8 @@
                 this.maxChargeFired = false;
                 this.roundIntro = { active: true, timer: 0 };
                 this.musicStarted = false;
+                this.crtScanlinePattern = null;
+                this._initCRTPattern();
 
                 this.clouds = Array.from({length: 6}, () => ({
                     x: Math.random() * (this.canvas.width + 200) - 100,
@@ -1647,6 +1649,16 @@
                     this.screenShake.intensity = intensity;
                     this.screenShake.duration = duration;
                 }
+            }
+
+            _initCRTPattern() {
+                const oc = document.createElement('canvas');
+                oc.width = 1;
+                oc.height = 3;
+                const otx = oc.getContext('2d');
+                otx.fillStyle = 'rgba(0,0,0,0.12)';
+                otx.fillRect(0, 0, 1, 1);
+                this.crtScanlinePattern = this.ctx.createPattern(oc, 'repeat');
             }
 
             spawnFloatingNumber(x, y, value) {
@@ -3118,6 +3130,14 @@
                     this.ctx.strokeText(text, this.canvas.width / 2, this.canvas.height / 2);
                     this.ctx.fillStyle = fillColor;
                     this.ctx.fillText(text, this.canvas.width / 2, this.canvas.height / 2);
+                    this.ctx.restore();
+                }
+
+                // CRT scanline overlay — single tiling draw call, retro arcade monitor aesthetic
+                if (this.crtScanlinePattern) {
+                    this.ctx.save();
+                    this.ctx.fillStyle = this.crtScanlinePattern;
+                    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
                     this.ctx.restore();
                 }
 
