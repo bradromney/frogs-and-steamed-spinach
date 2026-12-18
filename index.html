@@ -2455,6 +2455,27 @@
                         ctx.beginPath();
                         ctx.ellipse(x, figBottom - row.figH * 0.3, row.figH * 0.27, row.figH * 0.38, 0, 0, Math.PI * 2);
                         ctx.fill();
+                        // Arms — travelling wave-rise when crowd cheer is active
+                        if (cheerFrac > 0) {
+                            ctx.strokeStyle = row.color;
+                            ctx.lineWidth = Math.max(1.2, row.figH * 0.13);
+                            ctx.lineCap = 'round';
+                            const armLen = row.figH * 0.44;
+                            const shoulderY = figBottom - row.figH * 0.52;
+                            // Wave travels left-to-right; liftFrac 0=down, 1=fully raised
+                            const liftFrac = Math.max(0, Math.sin(i * 0.35 + t * 0.01) * 0.6 + 0.4) * cheerFrac;
+                            // Arms sweep from hanging (0.75π / 0.25π) to raised (1.25π / -0.25π)
+                            const leftAngle  = Math.PI * (0.75 + liftFrac * 0.5);
+                            const rightAngle = Math.PI * (0.25 - liftFrac * 0.5);
+                            ctx.beginPath();
+                            ctx.moveTo(x, shoulderY);
+                            ctx.lineTo(x + Math.cos(leftAngle)  * armLen, shoulderY + Math.sin(leftAngle)  * armLen);
+                            ctx.stroke();
+                            ctx.beginPath();
+                            ctx.moveTo(x, shoulderY);
+                            ctx.lineTo(x + Math.cos(rightAngle) * armLen, shoulderY + Math.sin(rightAngle) * armLen);
+                            ctx.stroke();
+                        }
                     }
                     ctx.restore();
                 });
