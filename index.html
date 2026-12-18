@@ -951,6 +951,7 @@
                 this.perfectTimer = 0;
                 this.killFlashTimer = 0;
                 this.hitImpactFlash = 0;
+                this.hitCameraZoom = 0;
                 this.koSlowFrames = 0;
                 this.loopFrame = 0;
                 this.koCharacter = null;
@@ -1507,6 +1508,7 @@
                         if (target === this.player) { this.playerHurtFrames = Math.max(this.playerHurtFrames, 25); this.tookDamage = true; }
                         this.hitStopFrames = Math.max(this.hitStopFrames, 3);
                         this.hitImpactFlash = Math.max(this.hitImpactFlash, 4);
+                        this.hitCameraZoom = Math.max(this.hitCameraZoom, 0.028);
                         this.crowdCheer = Math.max(this.crowdCheer, 20);
                         this.triggerScreenShake(4, 8);
                         this.spawnImpactParticles(projectile.x, projectile.y, 'frog');
@@ -1559,6 +1561,7 @@
                         else { this.aiGhostDelay = 35; }
                         this.hitStopFrames = Math.max(this.hitStopFrames, 5);
                         this.hitImpactFlash = Math.max(this.hitImpactFlash, 6);
+                        this.hitCameraZoom = Math.max(this.hitCameraZoom, 0.055);
                         this.crowdCheer = Math.max(this.crowdCheer, 28);
 
                         this.createSplat(projectile.x, projectile.y, 'spinach');
@@ -2561,6 +2564,7 @@
                 if (this.koBurstTimer > 0) this.koBurstTimer--;
                 if (this.newHiScoreFlashTimer > 0) this.newHiScoreFlashTimer--;
                 if (this.hitImpactFlash > 0) this.hitImpactFlash--;
+                if (this.hitCameraZoom > 0.0005) { this.hitCameraZoom *= 0.76; } else { this.hitCameraZoom = 0; }
                 if (this.crowdCheer > 0) this.crowdCheer--;
                 if (this.milestoneFlashTimer > 0) this.milestoneFlashTimer--;
 
@@ -2646,6 +2650,15 @@
                     const cy = this.koCharacter.y + this.koCharacter.height / 2;
                     this.ctx.translate(cx, cy);
                     this.ctx.scale(scale, scale);
+                    this.ctx.translate(-cx, -cy);
+                }
+
+                // Camera punch — brief zoom-in toward canvas center on impact, springs back
+                if (this.hitCameraZoom > 0) {
+                    const cx = this.canvas.width / 2;
+                    const cy = this.canvas.height / 2;
+                    this.ctx.translate(cx, cy);
+                    this.ctx.scale(1 + this.hitCameraZoom, 1 + this.hitCameraZoom);
                     this.ctx.translate(-cx, -cy);
                 }
 
