@@ -959,6 +959,7 @@
                 this.koBurstTimer = 0;
                 this.koBurstX = 0;
                 this.koBurstY = 0;
+                this.milestoneFlashTimer = 0;
                 this.victoryPose = 0;
                 this.chargeFrame = 0;
                 this.maxChargeFired = false;
@@ -1765,7 +1766,11 @@
             }
 
             spawnComboText(x, y, level) {
-                this.floatingNumbers.push({ x, y, value: `COMBO x${level}!`, life: 0, maxLife: 90, combo: level });
+                const milestones = { 2: 'DOUBLE!', 3: 'TRIPLE!', 4: 'QUAD!', 5: 'FRENZY!', 7: 'RAMPAGE!', 10: 'UNSTOPPABLE!' };
+                const text = level >= 15 ? 'LEGENDARY!' : (milestones[level] || `COMBO x${level}!`);
+                const maxLife = level >= 5 ? 110 : 90;
+                if (level >= 5) this.milestoneFlashTimer = Math.max(this.milestoneFlashTimer, 10);
+                this.floatingNumbers.push({ x, y, value: text, life: 0, maxLife, combo: level });
             }
 
             spawnConfetti(cx, cy) {
@@ -2557,6 +2562,7 @@
                 if (this.newHiScoreFlashTimer > 0) this.newHiScoreFlashTimer--;
                 if (this.hitImpactFlash > 0) this.hitImpactFlash--;
                 if (this.crowdCheer > 0) this.crowdCheer--;
+                if (this.milestoneFlashTimer > 0) this.milestoneFlashTimer--;
 
                 // Ghost health bars — hold briefly after a hit, then drain toward real health
                 if (this.playerGhostDelay > 0) {
@@ -3006,6 +3012,15 @@
                     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
                     this.ctx.restore();
                     this.killFlashTimer--;
+                }
+
+                // Combo milestone flash — gold bloom on FRENZY / RAMPAGE / UNSTOPPABLE moments
+                if (this.milestoneFlashTimer > 0) {
+                    this.ctx.save();
+                    this.ctx.globalAlpha = (this.milestoneFlashTimer / 10) * 0.35;
+                    this.ctx.fillStyle = '#ffd700';
+                    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                    this.ctx.restore();
                 }
 
                 // PERFECT round splash — pulsing purple banner when player wins untouched
