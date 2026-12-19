@@ -2749,7 +2749,29 @@
                 this.ctx.closePath();
                 this.ctx.fill();
                 this.ctx.stroke();
-                
+
+                // Pixel-art grass tufts along the ground edge — three cycling shades, deterministic heights
+                this.ctx.save();
+                this.ctx.lineCap = 'round';
+                this.ctx.lineWidth = 2;
+                ['#1a6b1a', '#228b22', '#2a9e2a'].forEach((shade, si) => {
+                    this.ctx.strokeStyle = shade;
+                    this.ctx.beginPath();
+                    for (let gx = 2 + si * 12; gx < this.canvas.width; gx += 36) {
+                        const gy = this.canvas.height - 20 + Math.sin(gx * 0.02) * 5;
+                        const hA = 4 + (gx * 3 % 5);
+                        const hB = 3 + (gx * 7 % 6);
+                        const leanA = -2 - (gx * 5 % 3);
+                        const leanB =  2 + (gx * 11 % 3);
+                        this.ctx.moveTo(gx, gy);
+                        this.ctx.lineTo(gx + leanA, gy - hA);
+                        this.ctx.moveTo(gx, gy);
+                        this.ctx.lineTo(gx + leanB, gy - hB);
+                    }
+                    this.ctx.stroke();
+                });
+                this.ctx.restore();
+
                 // Draw splats
                 this.splats.forEach(splat => this.drawSplat(splat));
 
