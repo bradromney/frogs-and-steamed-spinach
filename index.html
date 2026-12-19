@@ -464,6 +464,7 @@
             <div id="gameOverText">Game Over!</div>
             <div id="streakInfo" style="margin: 12px 0; font-size: 17px;"></div>
             <button class="restart-btn" onclick="restartGame()">Play Again!</button>
+            <div style="font-size:9px;color:#999;margin-top:10px;font-family:'Press Start 2P',monospace;letter-spacing:0.5px;">ENTER / SPACE to retry</div>
         </div>
     </div>
 
@@ -3646,8 +3647,14 @@
         }, { once: true });
 
         // M key toggles mute globally (single handler, not duplicated on game restart)
+        // ENTER / SPACE restart from game-over screen for snappy high-score loop
         document.addEventListener('keydown', (e) => {
             if (e.key.toLowerCase() === 'm') toggleMute();
+            if ((e.key === 'Enter' || e.key === ' ') &&
+                document.getElementById('gameOver').style.display === 'block') {
+                e.preventDefault();
+                restartGame();
+            }
         });
 
         // Simple analytics tracking
