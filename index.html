@@ -860,6 +860,51 @@
                 this.createSound(660, 0.14, 'triangle', 0.12);
                 setTimeout(() => this.createSound(1047, 0.20, 'triangle', 0.09), 65);
             }
+
+            playCrowdCheer() {
+                // Layered detuned triangle voices with rising pitch — retro stadium roar
+                if (!this.context) return;
+                const t = this.context.currentTime;
+                [180, 220, 265, 310, 355].forEach((freq, i) => {
+                    const osc = this.context.createOscillator();
+                    const gain = this.context.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.context.destination);
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, t);
+                    osc.frequency.linearRampToValueAtTime(freq * 1.38, t + 0.28);
+                    osc.frequency.linearRampToValueAtTime(freq * 1.18, t + 1.1);
+                    const vol = 0.022 + i * 0.004;
+                    gain.gain.setValueAtTime(0, t);
+                    gain.gain.linearRampToValueAtTime(vol, t + 0.14);
+                    gain.gain.setValueAtTime(vol, t + 0.75);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 1.9);
+                    osc.start(t);
+                    osc.stop(t + 1.9);
+                });
+            }
+
+            playCrowdBoo() {
+                // Layered sawtooth voices with drooping pitch — disappointed crowd groan
+                if (!this.context) return;
+                const t = this.context.currentTime;
+                [115, 138, 162, 190].forEach((freq, i) => {
+                    const osc = this.context.createOscillator();
+                    const gain = this.context.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.context.destination);
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq * 1.08, t);
+                    osc.frequency.linearRampToValueAtTime(freq * 0.78, t + 1.1);
+                    const vol = 0.016 + i * 0.004;
+                    gain.gain.setValueAtTime(0, t);
+                    gain.gain.linearRampToValueAtTime(vol, t + 0.18);
+                    gain.gain.setValueAtTime(vol, t + 0.65);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
+                    osc.start(t);
+                    osc.stop(t + 1.6);
+                });
+            }
         }
 
         class Game {
@@ -3461,6 +3506,7 @@
                     this.koSlowFrames = 60; // cinematic slow-mo for the win KO
                     this.victoryPose = 55; // player victory jump + raised arms
                     this.sounds.playTimeSlowSound();
+                    setTimeout(() => this.sounds.playCrowdCheer(), 120);
                     this.spawnConfetti(this.ai.x + this.ai.width / 2, this.ai.y + this.ai.height / 2);
 
                     if (isNewRecord && this.bestStreak > 1) {
@@ -3509,6 +3555,7 @@
                     this.crowdCheer = 50;
                     this.sounds.playTimeSlowSound();
                     this.sounds.playHurl();
+                    setTimeout(() => this.sounds.playCrowdBoo(), 120);
                     setTimeout(() => {
                         this.celebrating = false;
                         gameOverDiv.classList.remove('new-record-flash', 'visible');
