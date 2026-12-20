@@ -1010,6 +1010,7 @@
                 this.perfectTimer = 0;
                 this.killFlashTimer = 0;
                 this.hitImpactFlash = 0;
+                this.hitFlashColor = '#ffffff';
                 this.hitCameraZoom = 0;
                 this.koSlowFrames = 0;
                 this.loopFrame = 0;
@@ -1569,6 +1570,7 @@
                         if (target === this.player) { this.playerHurtFrames = Math.max(this.playerHurtFrames, 25); this.tookDamage = true; }
                         this.hitStopFrames = Math.max(this.hitStopFrames, 3);
                         this.hitImpactFlash = Math.max(this.hitImpactFlash, 4);
+                        this.hitFlashColor = projectile.owner === 'player' ? '#ffd700' : '#ffffff';
                         this.hitCameraZoom = Math.max(this.hitCameraZoom, 0.028);
                         this.crowdCheer = Math.max(this.crowdCheer, 20);
                         this.triggerScreenShake(4, 8);
@@ -1622,6 +1624,7 @@
                         else { this.aiGhostDelay = 35; }
                         this.hitStopFrames = Math.max(this.hitStopFrames, 5);
                         this.hitImpactFlash = Math.max(this.hitImpactFlash, 6);
+                        this.hitFlashColor = projectile.owner === 'player' ? '#ffd700' : '#ffffff';
                         this.hitCameraZoom = Math.max(this.hitCameraZoom, 0.055);
                         this.crowdCheer = Math.max(this.crowdCheer, 28);
 
@@ -3134,11 +3137,11 @@
                 this.ctx.restore(); // end screen shake translate
                 this.ctx.restore(); // end slow-mo zoom
 
-                // Hit impact flash — brief white bloom every time a projectile lands
+                // Hit impact flash — gold bloom when player lands a hit, white when player takes a hit
                 if (this.hitImpactFlash > 0) {
                     this.ctx.save();
                     this.ctx.globalAlpha = (this.hitImpactFlash / 6) * 0.45;
-                    this.ctx.fillStyle = '#ffffff';
+                    this.ctx.fillStyle = this.hitFlashColor;
                     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
                     this.ctx.restore();
                 }
