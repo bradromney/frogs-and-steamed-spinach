@@ -372,6 +372,19 @@
         }
         .best-score-flash { display: inline-block; animation: bestScoreFlash 0.55s ease-out; }
 
+        @keyframes scoreRecordBeat {
+            0%   { transform: scale(1); }
+            28%  { transform: scale(2.2); filter: brightness(3.0); }
+            58%  { transform: scale(1.45); filter: brightness(1.6); }
+            100% { transform: scale(1.25); filter: brightness(1); }
+        }
+        .score-record-beat {
+            display: inline-block;
+            color: #e67e22 !important;
+            text-shadow: 0 0 8px rgba(230,126,34,0.7);
+            animation: scoreRecordBeat 0.52s cubic-bezier(0.22, 1.1, 0.36, 1) forwards;
+        }
+
         @keyframes stenchPipFill {
             0%   { transform: scale(1);    filter: brightness(1); }
             28%  { transform: scale(2.1);  filter: brightness(3.2); }
@@ -3632,14 +3645,23 @@
             animateScoreTally(finalScore) {
                 const el = document.getElementById('scoreTally');
                 if (!el || finalScore <= 0) return;
+                const prevBest = this.prevBestScore;
+                const isRecord = finalScore > prevBest && prevBest > 0;
                 const steps = Math.min(finalScore, 55);
                 const intervalMs = Math.max(16, Math.floor(1100 / steps));
                 const increment = finalScore / steps;
                 let current = 0;
+                let recordTriggered = false;
                 const timer = setInterval(() => {
                     current = Math.min(current + increment, finalScore);
                     el.textContent = Math.floor(current);
                     this.sounds.playScoreTick();
+                    // Record-crossing moment: burst + chime when tally passes previous best
+                    if (isRecord && !recordTriggered && Math.floor(current) >= prevBest) {
+                        recordTriggered = true;
+                        el.classList.add('score-record-beat');
+                        this.sounds.playMaxCharge();
+                    }
                     if (current >= finalScore) {
                         el.textContent = finalScore;
                         clearInterval(timer);
