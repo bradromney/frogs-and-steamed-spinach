@@ -1013,7 +1013,9 @@
                 this.roundIntro = { active: true, timer: 0 };
                 this.musicStarted = false;
                 this.crtScanlinePattern = null;
+                this.crtNoisePatterns = [];
                 this._initCRTPattern();
+                this._initCRTNoise();
 
                 this.clouds = Array.from({length: 6}, () => ({
                     x: Math.random() * (this.canvas.width + 200) - 100,
@@ -1758,6 +1760,28 @@
                 otx.fillStyle = 'rgba(0,0,0,0.12)';
                 otx.fillRect(0, 0, 1, 1);
                 this.crtScanlinePattern = this.ctx.createPattern(oc, 'repeat');
+            }
+
+            _initCRTNoise() {
+                // Pre-compute 4 tiling noise frames cycled at ~15 fps for animated CRT phosphor grain
+                this.crtNoisePatterns = [];
+                const SIZE = 128;
+                const DOT_COUNT = Math.round(SIZE * SIZE * 0.009); // ~0.9% of pixels
+                for (let f = 0; f < 4; f++) {
+                    const oc = document.createElement('canvas');
+                    oc.width = SIZE;
+                    oc.height = SIZE;
+                    const otx = oc.getContext('2d');
+                    for (let i = 0; i < DOT_COUNT; i++) {
+                        const x = Math.random() * SIZE | 0;
+                        const y = Math.random() * SIZE | 0;
+                        const bright = Math.random() > 0.5 ? 255 : 0;
+                        const alpha = 0.07 + Math.random() * 0.13; // 7–20% per grain
+                        otx.fillStyle = `rgba(${bright},${bright},${bright},${alpha})`;
+                        otx.fillRect(x, y, 1, 1);
+                    }
+                    this.crtNoisePatterns.push(this.ctx.createPattern(oc, 'repeat'));
+                }
             }
 
             spawnFloatingNumber(x, y, value) {
@@ -3349,6 +3373,14 @@
                 if (this.crtScanlinePattern) {
                     this.ctx.save();
                     this.ctx.fillStyle = this.crtScanlinePattern;
+                    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                    this.ctx.restore();
+                }
+
+                // Animated CRT phosphor grain — cycle 4 pre-computed tiling noise frames at ~15 fps
+                if (this.crtNoisePatterns.length) {
+                    this.ctx.save();
+                    this.ctx.fillStyle = this.crtNoisePatterns[(this.loopFrame >> 1) & 3];
                     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
                     this.ctx.restore();
                 }
