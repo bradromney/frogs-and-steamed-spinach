@@ -3364,6 +3364,60 @@
                     this.ctx.stroke();
                 }
 
+                // Charged aim reticle at cursor — gap-crosshair + ring that grows with power
+                // Gives aiming visual feedback at the TARGET end while player aura shows at the source end
+                if (this.charging && this.power > 0) {
+                    const power = this.power / 100;
+                    const mx = this.mouse.x;
+                    const my = this.mouse.y;
+                    const rgb = this.fKeyPressed ? '100, 210, 80' : '60, 210, 210';
+                    const lineAlpha = 0.55 + power * 0.40;
+                    const gap = 4 + power * 9;
+                    const armLen = 7 + power * 7;
+                    const ringR = 12 + power * 11;
+
+                    this.ctx.save();
+                    this.ctx.lineCap = 'round';
+                    this.ctx.lineWidth = 1.5 + power * 1.5;
+                    this.ctx.strokeStyle = `rgba(${rgb}, ${lineAlpha.toFixed(2)})`;
+
+                    // Gap crosshair — arms push away from center as charge grows
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(mx - gap - armLen, my);
+                    this.ctx.lineTo(mx - gap, my);
+                    this.ctx.moveTo(mx + gap, my);
+                    this.ctx.lineTo(mx + gap + armLen, my);
+                    this.ctx.moveTo(mx, my - gap - armLen);
+                    this.ctx.lineTo(mx, my - gap);
+                    this.ctx.moveTo(mx, my + gap);
+                    this.ctx.lineTo(mx, my + gap + armLen);
+                    this.ctx.stroke();
+
+                    // Outer ring grows and brightens with charge
+                    this.ctx.globalAlpha = 0.28 + power * 0.38;
+                    this.ctx.lineWidth = 1.5;
+                    this.ctx.beginPath();
+                    this.ctx.arc(mx, my, ringR, 0, Math.PI * 2);
+                    this.ctx.stroke();
+
+                    // Max charge: white center dot + pulsing halo ring
+                    if (this.power >= 100) {
+                        const pulse = 0.5 + Math.sin(Date.now() * 0.026) * 0.5;
+                        this.ctx.globalAlpha = 0.65 + pulse * 0.35;
+                        this.ctx.fillStyle = '#ffffff';
+                        this.ctx.beginPath();
+                        this.ctx.arc(mx, my, 3.5, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        this.ctx.strokeStyle = `rgba(255, 255, 255, ${(pulse * 0.55).toFixed(2)})`;
+                        this.ctx.lineWidth = 2;
+                        this.ctx.beginPath();
+                        this.ctx.arc(mx, my, ringR + 7 + pulse * 4, 0, Math.PI * 2);
+                        this.ctx.stroke();
+                    }
+
+                    this.ctx.restore();
+                }
+
                 // Round-end K.O. / loss announcement — fighting-game punch-in overlay
                 if (this.koTextTimer > 0) {
                     const maxTimer = this.koWinner === 'player' ? 44 : 30;
