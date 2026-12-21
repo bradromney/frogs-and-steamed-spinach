@@ -2340,6 +2340,22 @@
             drawProjectile(projectile) {
                 this.ctx.save();
 
+                // Ground shadow — ellipse on the floor that grows as projectile nears the ground,
+                // giving a classic arcade depth cue and helping players read the arc
+                const shadowGroundY = this.canvas.height - 20;
+                if (projectile.y < shadowGroundY) {
+                    const shadowFrac = Math.max(0, 1 - (shadowGroundY - projectile.y) / (this.canvas.height * 0.7));
+                    if (shadowFrac > 0.02) {
+                        const shadowR = 3 + shadowFrac * 11;
+                        this.ctx.globalAlpha = shadowFrac * 0.5;
+                        this.ctx.fillStyle = '#1a3300';
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(projectile.x, shadowGroundY, shadowR, shadowR * 0.3, 0, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        this.ctx.globalAlpha = 1;
+                    }
+                }
+
                 // Motion trail — gold tint briefly after a wall ricochet
                 const trailColor = projectile.ricochetFlash > 0
                     ? '#ffd700'
