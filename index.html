@@ -460,6 +460,28 @@
         }
         .lb-rank { color: #e74c3c; min-width: 22px; }
         .lb-you  { font-size: 6px; color: #f1c40f; letter-spacing: 1px; }
+
+        /* Chromatic aberration: RGB channel-split flash on player hits and combo milestones */
+        @keyframes chroma-hit {
+            0%   { filter: none; transform: none; }
+            12%  { filter: hue-rotate(20deg) saturate(2.2) brightness(1.3); transform: translateX(2px); }
+            30%  { filter: hue-rotate(-22deg) saturate(2.4) brightness(1.25); transform: translateX(-2px); }
+            55%  { filter: hue-rotate(10deg) saturate(1.6) brightness(1.1); transform: translateX(1px); }
+            80%  { filter: hue-rotate(-5deg) saturate(1.15); transform: translateX(-0.5px); }
+            100% { filter: none; transform: none; }
+        }
+        @keyframes chroma-milestone {
+            0%   { filter: none; transform: none; }
+            8%   { filter: hue-rotate(30deg) saturate(3.8) brightness(1.75); transform: translateX(5px) scaleX(1.005); }
+            20%  { filter: hue-rotate(-36deg) saturate(4.0) brightness(1.65); transform: translateX(-5px) scaleX(0.995); }
+            38%  { filter: hue-rotate(18deg) saturate(2.8) brightness(1.4); transform: translateX(3px); }
+            58%  { filter: hue-rotate(-12deg) saturate(1.9) brightness(1.15); transform: translateX(-2px); }
+            76%  { filter: hue-rotate(7deg) saturate(1.35); transform: translateX(0.5px); }
+            90%  { filter: hue-rotate(-3deg) saturate(1.1); }
+            100% { filter: none; transform: none; }
+        }
+        canvas.chroma-hit      { animation: chroma-hit      0.22s ease-out forwards; }
+        canvas.chroma-milestone { animation: chroma-milestone 0.34s ease-out forwards; }
     </style>
 </head>
 <body>
@@ -1617,6 +1639,7 @@
                         this.hitCameraZoom = Math.max(this.hitCameraZoom, 0.028);
                         this.crowdCheer = Math.max(this.crowdCheer, 20);
                         this.triggerScreenShake(4, 8);
+                        if (projectile.owner === 'player') this.triggerChromaticAberration('hit');
                         this.spawnImpactParticles(projectile.x, projectile.y, 'frog');
                         this.spawnRipple(projectile.x, projectile.y, 'frog');
                         this.spawnComicText(projectile.x, projectile.y, 'frog', target === this.player);
@@ -1679,6 +1702,7 @@
                         this.sounds.playHurl();
                         this.spawnFloatingNumber(target.x + target.width / 2, target.y, dmg);
                         this.triggerScreenShake(projectile.owner === 'player' ? 8 : 5, 12);
+                        if (projectile.owner === 'player') this.triggerChromaticAberration('hit');
 
                         this.updateHealthDisplay();
                         this.handleCombo(projectile.owner === 'player');
@@ -1881,6 +1905,16 @@
                 });
             }
 
+            triggerChromaticAberration(type) {
+                this.canvas.classList.remove('chroma-hit', 'chroma-milestone');
+                void this.canvas.offsetWidth; // force reflow so animation restarts cleanly
+                this.canvas.classList.add(type === 'milestone' ? 'chroma-milestone' : 'chroma-hit');
+                clearTimeout(this._chromaTimeout);
+                this._chromaTimeout = setTimeout(() => {
+                    this.canvas.classList.remove('chroma-hit', 'chroma-milestone');
+                }, type === 'milestone' ? 340 : 220);
+            }
+
             spawnComicText(x, y, type, isPlayerHit) {
                 const frogPlayerHit = ['BONK!', 'OOF!', 'ZAP!', 'UGH!'];
                 const frogAIHit    = ['POW!',  'WHAM!', 'THWAP!', 'BOING!'];
@@ -1922,7 +1956,10 @@
                 const milestones = { 2: 'DOUBLE!', 3: 'TRIPLE!', 4: 'QUAD!', 5: 'FRENZY!', 7: 'RAMPAGE!', 10: 'UNSTOPPABLE!' };
                 const text = level >= 15 ? 'LEGENDARY!' : (milestones[level] || `COMBO x${level}!`);
                 const maxLife = level >= 5 ? 110 : 90;
-                if (level >= 5) this.milestoneFlashTimer = Math.max(this.milestoneFlashTimer, 10);
+                if (level >= 5) {
+                    this.milestoneFlashTimer = Math.max(this.milestoneFlashTimer, 10);
+                    this.triggerChromaticAberration('milestone');
+                }
                 this.floatingNumbers.push({ x, y, value: text, life: 0, maxLife, combo: level });
             }
 
