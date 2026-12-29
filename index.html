@@ -2656,14 +2656,31 @@
 
                 if (!this.gameRunning && !this.celebrating) return;
 
+                // Decay screen shake every frame — must run during round intro too
+                if (this.screenShake.duration > 0) {
+                    this.screenShake.x = (Math.random() - 0.5) * this.screenShake.intensity;
+                    this.screenShake.y = (Math.random() - 0.5) * this.screenShake.intensity;
+                    this.screenShake.duration--;
+                    this.screenShake.intensity *= 0.85;
+                } else {
+                    this.screenShake.x = 0;
+                    this.screenShake.y = 0;
+                }
+
                 if (this.roundIntro.active) {
                     this.roundIntro.timer++;
+                    if (this.hitImpactFlash > 0) this.hitImpactFlash--;
                     if (this.roundIntro.timer === 15 && this.winStreak > 0) this.sounds.playLevelWarn(this.winStreak + 1);
                     if (this.roundIntro.timer === 20) this.sounds.playRoundStart();
-                    if (this.roundIntro.timer === 45) this.sounds.playCountdownTick(3);
-                    if (this.roundIntro.timer === 63) this.sounds.playCountdownTick(2);
-                    if (this.roundIntro.timer === 81) this.sounds.playCountdownTick(1);
-                    if (this.roundIntro.timer === 99) this.sounds.playFight();
+                    if (this.roundIntro.timer === 45) { this.sounds.playCountdownTick(3); this.triggerScreenShake(3, 5); }
+                    if (this.roundIntro.timer === 63) { this.sounds.playCountdownTick(2); this.triggerScreenShake(5, 6); }
+                    if (this.roundIntro.timer === 81) { this.sounds.playCountdownTick(1); this.triggerScreenShake(8, 8); }
+                    if (this.roundIntro.timer === 99) {
+                        this.sounds.playFight();
+                        this.triggerScreenShake(16, 18);
+                        this.hitImpactFlash = 6;
+                        this.hitFlashColor = '#ffd700';
+                    }
                     if (this.roundIntro.timer >= 129) this.roundIntro.active = false;
                     return;
                 }
@@ -2720,17 +2737,6 @@
                 this.ai.knockbackX *= 0.72;
                 this.ai.knockbackY *= 0.72;
                 this.updateInstabilityDisplay();
-
-                // Decay screen shake
-                if (this.screenShake.duration > 0) {
-                    this.screenShake.x = (Math.random() - 0.5) * this.screenShake.intensity;
-                    this.screenShake.y = (Math.random() - 0.5) * this.screenShake.intensity;
-                    this.screenShake.duration--;
-                    this.screenShake.intensity *= 0.85;
-                } else {
-                    this.screenShake.x = 0;
-                    this.screenShake.y = 0;
-                }
 
                 // Update floating numbers
                 for (let i = this.floatingNumbers.length - 1; i >= 0; i--) {
