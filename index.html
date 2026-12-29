@@ -420,6 +420,46 @@
             color: #888;
             text-decoration: line-through;
         }
+
+        .leaderboard-section {
+            background: #0d0d1a;
+            border: 2px solid #e74c3c;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin: 10px auto;
+            font-family: 'Press Start 2P', monospace;
+            max-width: 290px;
+            animation: leaderboardIn 0.4s cubic-bezier(0.22, 1.1, 0.36, 1) both;
+        }
+        @keyframes leaderboardIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.95); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .leaderboard-title {
+            color: #f39c12;
+            font-size: 9px;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+            text-shadow: 0 0 8px rgba(243,156,18,0.7);
+        }
+        .leaderboard-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 2px;
+            font-size: 8px;
+            color: #4ecdc4;
+            border-top: 1px solid #1e1e3a;
+        }
+        .leaderboard-row.lb-current {
+            color: #f1c40f;
+            background: rgba(241, 196, 15, 0.12);
+            border-radius: 4px;
+            padding: 4px 5px;
+            border-top-color: transparent;
+        }
+        .lb-rank { color: #e74c3c; min-width: 22px; }
+        .lb-you  { font-size: 6px; color: #f1c40f; letter-spacing: 1px; }
     </style>
 </head>
 <body>
@@ -476,6 +516,7 @@
         <div class="game-over" id="gameOver">
             <div id="gameOverText">Game Over!</div>
             <div id="streakInfo" style="margin: 12px 0; font-size: 17px;"></div>
+            <div id="leaderboard" class="leaderboard-section" style="display:none;"></div>
             <button class="restart-btn" onclick="restartGame()">Play Again!</button>
             <div style="font-size:9px;color:#999;margin-top:10px;font-family:'Press Start 2P',monospace;letter-spacing:0.5px;">ENTER / SPACE to retry</div>
         </div>
@@ -3669,6 +3710,7 @@
                         streakMsg += '<br><strong style="color:#2980b9;font-size:17px">★ NEW HIGH SCORE! ★</strong>';
                     }
                     streakInfo.innerHTML = streakMsg;
+                    this.renderLeaderboard(this.updateLeaderboard(this.score), this.score);
 
                     // Confetti celebration: flash + burst, delay modal so the moment lands
                     this.celebrating = true;
@@ -3719,6 +3761,7 @@
                     streakInfo.innerHTML = lossMsg;
                     this.winStreak = 0;
                     localStorage.setItem('winStreak', '0');
+                    this.renderLeaderboard(this.updateLeaderboard(this.score), this.score);
 
                     this.updateStreakDisplay();
                     this.celebrating = true;
@@ -3777,6 +3820,37 @@
                         this.sounds.playComboSound(4);
                     }
                 }, intervalMs);
+            }
+
+            updateLeaderboard(score) {
+                if (score <= 0) return [];
+                let board;
+                try { board = JSON.parse(localStorage.getItem('leaderboard') || '[]'); }
+                catch(e) { board = []; }
+                board.push(score);
+                board.sort((a, b) => b - a);
+                const top5 = board.slice(0, 5);
+                localStorage.setItem('leaderboard', JSON.stringify(top5));
+                return top5;
+            }
+
+            renderLeaderboard(board, currentScore) {
+                const el = document.getElementById('leaderboard');
+                if (!el) return;
+                if (!board || board.length === 0) { el.style.display = 'none'; return; }
+                const currentPos = board.indexOf(currentScore);
+                const rows = board.map((s, i) => {
+                    const isCurrent = i === currentPos;
+                    return `<div class="leaderboard-row${isCurrent ? ' lb-current' : ''}">` +
+                        `<span class="lb-rank">#${i + 1}</span>` +
+                        `<span>${s.toLocaleString()}</span>` +
+                        (isCurrent ? `<span class="lb-you">YOU</span>` : `<span></span>`) +
+                        `</div>`;
+                }).join('');
+                el.innerHTML = `<div class="leaderboard-title">★ TOP SCORES ★</div>${rows}`;
+                el.style.display = 'none';
+                void el.offsetWidth;
+                el.style.display = 'block';
             }
 
             gameLoop() {
