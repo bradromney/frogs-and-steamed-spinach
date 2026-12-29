@@ -1028,8 +1028,10 @@
                 this.musicStarted = false;
                 this.crtScanlinePattern = null;
                 this.crtNoisePatterns = [];
+                this.floorPattern = null;
                 this._initCRTPattern();
                 this._initCRTNoise();
+                this._initFloorPattern();
 
                 this.clouds = Array.from({length: 6}, () => ({
                     x: Math.random() * (this.canvas.width + 200) - 100,
@@ -1798,6 +1800,27 @@
                     }
                     this.crtNoisePatterns.push(this.ctx.createPattern(oc, 'repeat'));
                 }
+            }
+
+            _initFloorPattern() {
+                // Warm stone checkerboard tiles — retro arcade arena floor
+                const size = 44;
+                const pad = 2;
+                const oc = document.createElement('canvas');
+                oc.width = size * 2;
+                oc.height = size * 2;
+                const otx = oc.getContext('2d');
+                // Dark grout lines
+                otx.fillStyle = '#7a5428';
+                otx.fillRect(0, 0, size * 2, size * 2);
+                // Four tiles in 2×2 checkerboard
+                const tileA = '#d4ba88';
+                const tileB = '#b8a068';
+                [[tileA, 0, 0], [tileB, size, 0], [tileB, 0, size], [tileA, size, size]].forEach(([c, tx, ty]) => {
+                    otx.fillStyle = c;
+                    otx.fillRect(tx + pad, ty + pad, size - pad * 2, size - pad * 2);
+                });
+                this.floorPattern = this.ctx.createPattern(oc, 'repeat');
             }
 
             spawnFloatingNumber(x, y, value) {
@@ -2760,8 +2783,11 @@
             }
 
             draw() {
-                // Clear canvas with terrible background
-                this.ctx.fillStyle = '#87ceeb';
+                // Sky gradient — lighter at top, fades to horizon blue
+                const skGrad = this.ctx.createLinearGradient(0, 0, 0, this.canvas.height * 0.62);
+                skGrad.addColorStop(0, '#b8e8ff');
+                skGrad.addColorStop(1, '#87ceeb');
+                this.ctx.fillStyle = skGrad;
                 this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
                 // Cinematic slow-mo zoom — zooms toward the downed character while koSlowFrames is active
@@ -2790,7 +2816,16 @@
                 // Apply screen shake
                 this.ctx.save();
                 this.ctx.translate(this.screenShake.x, this.screenShake.y);
-                
+
+                // Warm stone tile floor — classic retro arena feel, lower 40% of screen
+                if (this.floorPattern) {
+                    const floorY = Math.round(this.canvas.height * 0.60);
+                    this.ctx.save();
+                    this.ctx.fillStyle = this.floorPattern;
+                    this.ctx.fillRect(-12, floorY, this.canvas.width + 24, this.canvas.height - floorY + 12);
+                    this.ctx.restore();
+                }
+
                 // Terrible ground
                 this.ctx.fillStyle = '#90ee90';
                 this.ctx.strokeStyle = '#000';
