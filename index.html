@@ -1021,7 +1021,8 @@
                     knockbackY: 0,
                     walkPhase: 0,
                     isMoving: false,
-                    facing: 1
+                    facing: 1,
+                    dodgeFlash: 0
                 };
 
                 this.ai = {
@@ -1609,6 +1610,7 @@
                                 p.nearMissTriggered = true;
                                 this.floatingNumbers.push({ x: this.player.x + this.player.width / 2, y: this.player.y - 10, value: 'DODGE!', life: 0, maxLife: 50, dodge: true });
                                 this.sounds.playNearMissWhoosh();
+                                this.player.dodgeFlash = 20;
                             }
                         }
                     }
@@ -2156,11 +2158,36 @@
                     this.ctx.translate(-flipCX, 0);
                 }
 
+                // DODGE aura — cyan shield glow that bursts outward on a near-miss, fading over 20 frames
+                if (isPlayer && character.dodgeFlash > 0) {
+                    const frac = character.dodgeFlash / 20;
+                    const cx = character.x + character.width / 2;
+                    const cy = character.y + character.height / 2;
+                    // Ring expands outward as it fades for a "shield burst" look
+                    const r = 36 + (1 - frac) * 20;
+                    const grd = this.ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r);
+                    grd.addColorStop(0, `rgba(0, 240, 255, ${(frac * 0.35).toFixed(2)})`);
+                    grd.addColorStop(0.65, `rgba(0, 240, 255, ${(frac * 0.55).toFixed(2)})`);
+                    grd.addColorStop(1, 'rgba(0, 240, 255, 0)');
+                    this.ctx.save();
+                    this.ctx.fillStyle = grd;
+                    this.ctx.beginPath();
+                    this.ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    // Crisp outer ring edge
+                    this.ctx.strokeStyle = `rgba(80, 255, 255, ${(frac * 0.75).toFixed(2)})`;
+                    this.ctx.lineWidth = 2;
+                    this.ctx.beginPath();
+                    this.ctx.arc(cx, cy, r * 0.9, 0, Math.PI * 2);
+                    this.ctx.stroke();
+                    this.ctx.restore();
+                }
+
                 // Terrible toddler art
                 this.ctx.strokeStyle = '#000';
                 this.ctx.lineWidth = 3;
                 this.ctx.lineCap = 'round';
-                
+
                 // Body - wobbly rectangle
                 this.ctx.fillStyle = isPlayer ? '#ffb6c1' : '#87ceeb';
                 this.ctx.beginPath();
@@ -2787,6 +2814,7 @@
                 // Decay hit flash and launch squash
                 if (this.player.hitFlash > 0) this.player.hitFlash--;
                 if (this.ai.hitFlash > 0) this.ai.hitFlash--;
+                if (this.player.dodgeFlash > 0) this.player.dodgeFlash--;
                 if (this.player.launchSquash > 0) this.player.launchSquash--;
                 if (this.playerHurtFrames > 0) this.playerHurtFrames--;
                 if (this.perfectTimer > 0) this.perfectTimer--;
