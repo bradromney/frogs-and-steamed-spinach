@@ -1396,17 +1396,25 @@
                 this.sounds.playFrogCroak();
                 this.power = 0;
 
-                // Launch recoil — squash + backward muzzle burst opposite to throw direction
+                // Launch recoil — squash + backward muzzle burst opposite to throw direction.
+                // Burst scales with charge power: a full-power throw erupts with twice as many,
+                // larger, faster particles so the release feels dramatically more impactful.
                 if (distance > 0) {
                     this.player.launchSquash = 7;
                     const cx = this.player.x + this.player.width / 2;
                     const cy = this.player.y + this.player.height / 2;
                     const recoilColors = ['#c8ff6a', '#90ee90', '#ffffff'];
-                    for (let i = 0; i < 5; i++) {
-                        const spread = (Math.random() - 0.5) * 1.4;
+                    const burstCount = Math.round(4 + power * 8);
+                    for (let i = 0; i < burstCount; i++) {
+                        const spread = (Math.random() - 0.5) * (1.4 + power * 0.9);
                         const dir = Math.atan2(-dy, -dx) + spread;
-                        const spd = 1.8 + Math.random() * 2.4;
-                        this.particles.push({ x: cx, y: cy, vx: Math.cos(dir) * spd, vy: Math.sin(dir) * spd, life: 0, maxLife: 10 + Math.random() * 8, size: 2 + Math.random() * 2, color: recoilColors[Math.floor(Math.random() * recoilColors.length)] });
+                        const spd = (1.8 + power * 2.6) + Math.random() * (2.4 + power * 1.8);
+                        const sz = (1.8 + power * 2.4) + Math.random() * (2 + power * 1.6);
+                        this.particles.push({ x: cx, y: cy, vx: Math.cos(dir) * spd, vy: Math.sin(dir) * spd, life: 0, maxLife: Math.round(10 + Math.random() * 8 + power * 10), size: sz, color: recoilColors[Math.floor(Math.random() * recoilColors.length)] });
+                    }
+                    // At high charge, add a shockwave ring at the launch point
+                    if (power >= 0.75) {
+                        this.ripples.push({ x: cx, y: cy, radius: 4, maxRadius: 20 + power * 40, life: 0, maxLife: 12, color: '#c8ffa0' });
                     }
                 }
 
@@ -1445,17 +1453,24 @@
 
                 this.power = 0;
 
-                // Launch recoil — squash + backward muzzle burst opposite to throw direction
+                // Launch recoil — squash + backward muzzle burst opposite to throw direction.
+                // Same power-scaling as frog throw: burst count, speed, and size all grow with charge.
                 if (distance > 0) {
                     this.player.launchSquash = 7;
                     const cx = this.player.x + this.player.width / 2;
                     const cy = this.player.y + this.player.height / 2;
                     const recoilColors = ['#48dbfb', '#81ecec', '#ffffff'];
-                    for (let i = 0; i < 5; i++) {
-                        const spread = (Math.random() - 0.5) * 1.4;
+                    const burstCount = Math.round(4 + power * 8);
+                    for (let i = 0; i < burstCount; i++) {
+                        const spread = (Math.random() - 0.5) * (1.4 + power * 0.9);
                         const dir = Math.atan2(-dy, -dx) + spread;
-                        const spd = 1.8 + Math.random() * 2.4;
-                        this.particles.push({ x: cx, y: cy, vx: Math.cos(dir) * spd, vy: Math.sin(dir) * spd, life: 0, maxLife: 10 + Math.random() * 8, size: 2 + Math.random() * 2, color: recoilColors[Math.floor(Math.random() * recoilColors.length)] });
+                        const spd = (1.8 + power * 2.6) + Math.random() * (2.4 + power * 1.8);
+                        const sz = (1.8 + power * 2.4) + Math.random() * (2 + power * 1.6);
+                        this.particles.push({ x: cx, y: cy, vx: Math.cos(dir) * spd, vy: Math.sin(dir) * spd, life: 0, maxLife: Math.round(10 + Math.random() * 8 + power * 10), size: sz, color: recoilColors[Math.floor(Math.random() * recoilColors.length)] });
+                    }
+                    // At high charge, add a shockwave ring at the launch point
+                    if (power >= 0.75) {
+                        this.ripples.push({ x: cx, y: cy, radius: 4, maxRadius: 20 + power * 40, life: 0, maxLife: 12, color: '#a0f0ff' });
                     }
                 }
 
