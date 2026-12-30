@@ -1044,7 +1044,8 @@
                     walkPhase: 0,
                     isMoving: false,
                     facing: -1,
-                    alerted: false
+                    alerted: false,
+                    launchSquash: 0
                 };
 
                 this.projectiles = [];
@@ -1491,6 +1492,20 @@
                 });
 
                 this.sounds.playFrogCroak();
+
+                // Launch recoil — squash + backward muzzle burst for AI frog throw
+                if (distance > 0) {
+                    this.ai.launchSquash = 7;
+                    const cx = this.ai.x + this.ai.width / 2;
+                    const cy = this.ai.y + this.ai.height / 2;
+                    const recoilColors = ['#48dbfb', '#81ecec', '#ffffff'];
+                    for (let i = 0; i < 5; i++) {
+                        const spread = (Math.random() - 0.5) * 1.4;
+                        const dir = Math.atan2(-dy, -dx) + spread;
+                        const spd = 1.8 + Math.random() * 2.4;
+                        this.particles.push({ x: cx, y: cy, vx: Math.cos(dir) * spd, vy: Math.sin(dir) * spd, life: 0, maxLife: 10 + Math.random() * 8, size: 2 + Math.random() * 2, color: recoilColors[Math.floor(Math.random() * recoilColors.length)] });
+                    }
+                }
             }
 
             aiThrowSpinach() {
@@ -1520,6 +1535,20 @@
                     willExplode: willExplode,
                     trail: []
                 });
+
+                // Launch recoil — squash + backward muzzle burst for AI spinach throw
+                if (distance > 0) {
+                    this.ai.launchSquash = 7;
+                    const cx = this.ai.x + this.ai.width / 2;
+                    const cy = this.ai.y + this.ai.height / 2;
+                    const recoilColors = ['#48dbfb', '#81ecec', '#ffffff'];
+                    for (let i = 0; i < 5; i++) {
+                        const spread = (Math.random() - 0.5) * 1.4;
+                        const dir = Math.atan2(-dy, -dx) + spread;
+                        const spd = 1.8 + Math.random() * 2.4;
+                        this.particles.push({ x: cx, y: cy, vx: Math.cos(dir) * spd, vy: Math.sin(dir) * spd, life: 0, maxLife: 10 + Math.random() * 8, size: 2 + Math.random() * 2, color: recoilColors[Math.floor(Math.random() * recoilColors.length)] });
+                    }
+                }
             }
 
             updateProjectiles() {
@@ -2125,6 +2154,10 @@
                     ssY = 1 - t * 0.22;
                 } else if (isPlayer && this.player.launchSquash > 0) {
                     const t = this.player.launchSquash / 7;
+                    ssX = 1 + t * 0.30;
+                    ssY = 1 - t * 0.22;
+                } else if (!isPlayer && this.ai.launchSquash > 0) {
+                    const t = this.ai.launchSquash / 7;
                     ssX = 1 + t * 0.30;
                     ssY = 1 - t * 0.22;
                 } else if (isPlayer && this.charging && this.power > 5) {
@@ -2816,6 +2849,7 @@
                 if (this.ai.hitFlash > 0) this.ai.hitFlash--;
                 if (this.player.dodgeFlash > 0) this.player.dodgeFlash--;
                 if (this.player.launchSquash > 0) this.player.launchSquash--;
+                if (this.ai.launchSquash > 0) this.ai.launchSquash--;
                 if (this.playerHurtFrames > 0) this.playerHurtFrames--;
                 if (this.perfectTimer > 0) this.perfectTimer--;
                 if (this.koTextTimer > 0) this.koTextTimer--;
