@@ -572,7 +572,7 @@
                     this.context.suspend();
                 } else {
                     this.context.resume();
-                    if (this._bgWasPlaying) this.startBackgroundMusic();
+                    if (this._bgWasPlaying) this.startBackgroundMusic(this._lastBpm || 128);
                 }
                 return this.muted;
             }
@@ -794,11 +794,12 @@
                 osc2.stop(this.context.currentTime + 0.5);
             }
 
-            startBackgroundMusic() {
+            startBackgroundMusic(bpm = 128) {
                 if (!this.context || this.bgMusicPlaying) return;
                 this.bgMusicPlaying = true;
+                this._lastBpm = bpm;
 
-                const SIX = 60 / 128 / 4; // sixteenth note at 128 BPM
+                const SIX = 60 / bpm / 4; // sixteenth note duration
 
                 // Two 16-step phrases (32 sixteenths total = ~3.75s loop)
                 // [freq_hz, duration_in_sixteenths]
@@ -1138,7 +1139,8 @@
                         this.musicStarted = true;
                         const ctx = this.sounds.context;
                         if (ctx) {
-                            const go = () => this.sounds.startBackgroundMusic();
+                            const streakBpm = 128 + Math.min(this.winStreak * 4, 32);
+                            const go = () => this.sounds.startBackgroundMusic(streakBpm);
                             ctx.state === 'suspended' ? ctx.resume().then(go) : go();
                         }
                     }
