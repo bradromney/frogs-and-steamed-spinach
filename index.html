@@ -744,6 +744,17 @@
                 setTimeout(() => this.createSound(1047, 0.06, 'square', 0.10), 75);
             }
 
+            playFinishIt() {
+                // Ominous three-beat drop + high sting — signals the AI is on the brink
+                this.createSound(130, 0.28, 'sawtooth', 0.18);
+                setTimeout(() => this.createSound(98, 0.32, 'sawtooth', 0.22), 170);
+                setTimeout(() => this.createSound(73, 0.42, 'square', 0.20), 360);
+                setTimeout(() => {
+                    this.createSound(880, 0.12, 'square', 0.16);
+                    this.createSound(1108, 0.10, 'square', 0.10);
+                }, 530);
+            }
+
             playMaxCharge() {
                 // Bright ascending three-note ping when charge meter hits 100%
                 this.createSound(440, 0.07, 'square', 0.12);
@@ -1075,6 +1086,8 @@
                 this.celebrating = false;
                 this.tookDamage = false;
                 this.perfectTimer = 0;
+                this.finishItFired = false;
+                this.finishItTimer = 0;
                 this.killFlashTimer = 0;
                 this.hitImpactFlash = 0;
                 this.hitFlashColor = '#ffffff';
@@ -1722,6 +1735,12 @@
                         target.knockbackY = (projectile.vy / spinKbSpeed) * 26;
                         if (target === this.player) { this.playerHurtFrames = Math.max(this.playerHurtFrames, 40); this.tookDamage = true; this.playerGhostDelay = 35; }
                         else { this.aiGhostDelay = 35; }
+                        // "FINISH IT!" dramatic cue — fires once per round when AI health first drops below 15
+                        if (target === this.ai && target.health < 15 && target.health > 0 && !this.finishItFired) {
+                            this.finishItFired = true;
+                            this.finishItTimer = 100;
+                            this.sounds.playFinishIt();
+                        }
                         this.hitStopFrames = Math.max(this.hitStopFrames, 5);
                         this.hitImpactFlash = Math.max(this.hitImpactFlash, 6);
                         this.hitFlashColor = projectile.owner === 'player' ? '#ffd700' : '#ffffff';
@@ -2855,6 +2874,7 @@
                 if (this.ai.launchSquash > 0) this.ai.launchSquash--;
                 if (this.playerHurtFrames > 0) this.playerHurtFrames--;
                 if (this.perfectTimer > 0) this.perfectTimer--;
+                if (this.finishItTimer > 0) this.finishItTimer--;
                 if (this.koTextTimer > 0) this.koTextTimer--;
                 if (this.koBurstTimer > 0) this.koBurstTimer--;
                 if (this.newHiScoreFlashTimer > 0) this.newHiScoreFlashTimer--;
@@ -3363,6 +3383,30 @@
                     this.ctx.fillStyle = '#ffd700';
                     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
                     this.ctx.restore();
+                }
+
+                // "FINISH IT!" dramatic splash — one-shot red banner when AI health first drops below 15
+                if (this.finishItTimer > 0) {
+                    const elapsed = 100 - this.finishItTimer;
+                    const fadeIn  = Math.min(1, elapsed / 7);
+                    const fadeOut = Math.min(1, this.finishItTimer / 20);
+                    const alpha   = fadeIn * fadeOut;
+                    if (alpha > 0.01) {
+                        const overshoot = elapsed < 10 ? 1 + (1 - elapsed / 10) * 0.45 : 1.0;
+                        const shake = elapsed < 60 ? (Math.sin(elapsed * 1.4) * 4 * (1 - elapsed / 60)) : 0;
+                        const fontSize = Math.round(44 * overshoot);
+                        this.ctx.save();
+                        this.ctx.globalAlpha = alpha;
+                        this.ctx.textAlign = 'center';
+                        this.ctx.textBaseline = 'middle';
+                        this.ctx.font = `${fontSize}px 'Press Start 2P', monospace`;
+                        this.ctx.lineWidth = 13;
+                        this.ctx.strokeStyle = '#7a0000';
+                        this.ctx.strokeText('FINISH IT!', this.canvas.width / 2 + shake, this.canvas.height * 0.36);
+                        this.ctx.fillStyle = '#ff2222';
+                        this.ctx.fillText('FINISH IT!', this.canvas.width / 2 + shake, this.canvas.height * 0.36);
+                        this.ctx.restore();
+                    }
                 }
 
                 // PERFECT round splash — pulsing purple banner when player wins untouched
