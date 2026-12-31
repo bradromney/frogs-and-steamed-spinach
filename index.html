@@ -1063,6 +1063,7 @@
                 this.hitStopFrames = 0;
                 this.koTextTimer = 0;
                 this.koWinner = null;
+                this.koCondition = null;
                 this.newHiScoreFlashTimer = 0;
                 this.newHiScoreFired = false;
                 this.playerHurtFrames = 0;
@@ -1749,7 +1750,7 @@
                         }
 
                         if (target.health <= 0 || target.stench >= 10) {
-                            this.endGame(target === this.player ? 'ai' : 'player');
+                            this.endGame(target === this.player ? 'ai' : 'player', target.health <= 0 ? 'ko' : 'stench');
                         }
                     }
                     
@@ -3621,8 +3622,8 @@
                     const elapsed = maxTimer - this.koTextTimer;
                     const alpha = Math.min(1, this.koTextTimer / 8);
                     const overshoot = elapsed < 8 ? 1 + (1 - elapsed / 8) * 0.65 : 1.0;
-                    const text = this.koWinner === 'player' ? 'K.O.!' : "STENCH'D!";
-                    const fillColor = this.koWinner === 'player' ? '#ffd700' : '#ff4455';
+                    const text = this.koCondition === 'stench' ? "STENCH'D!" : 'K.O.!';
+                    const fillColor = this.koCondition === 'stench' ? '#7bed9f' : (this.koWinner === 'player' ? '#ffd700' : '#ff4455');
                     this.ctx.save();
                     this.ctx.textAlign = 'center';
                     this.ctx.textBaseline = 'middle';
@@ -3775,8 +3776,9 @@
                 this.ctx.restore();
             }
 
-            endGame(winner) {
+            endGame(winner, condition = 'ko') {
                 this.gameRunning = false;
+                this.koCondition = condition;
                 this.sounds.stopBackgroundMusic();
                 this.newHiScoreFlashTimer = 0; // cleared here; game-over screen handles record display
                 const gameOverDiv = document.getElementById('gameOver');
@@ -3798,7 +3800,9 @@
                     }
                     const isNewScoreRecord = this.score > this.prevBestScore && this.score > 0;
 
-                    gameOverText.innerHTML = '🎉 You Won! 🎉<br>The computer gave up from the stench!';
+                    gameOverText.innerHTML = condition === 'stench'
+                        ? '🎉 You Won! 🎉<br>STENCH\'D! The computer couldn\'t take it!'
+                        : '🎉 You Won! 🎉<br>K.O.! The computer is down!';
                     let streakMsg = `Win Streak: <strong>${this.winStreak}</strong>`;
                     if (isNewRecord && this.winStreak > 1) {
                         streakMsg += '<br><strong style="color:#e67e22;font-size:20px">★ NEW RECORD! ★</strong>';
@@ -3855,7 +3859,9 @@
                         }, 450);
                     }, 750);
                 } else {
-                    gameOverText.innerHTML = '💚 Computer Wins! 💚<br>You were overwhelmed by spinach!';
+                    gameOverText.innerHTML = condition === 'stench'
+                        ? '💚 Computer Wins! 💚<br>STENCH\'D! You were overwhelmed by spinach!'
+                        : '💚 Computer Wins! 💚<br>K.O.! You were knocked out!';
                     let lossMsg = this.winStreak > 0 ? `Streak ended at: <strong>${this.winStreak}</strong>` : '';
                     if (this.bestCombo >= 2) {
                         lossMsg += (lossMsg ? '<br>' : '') + `<span style="font-size:15px;color:#e67e22;">Best combo: <strong>x${this.bestCombo}</strong></span>`;
