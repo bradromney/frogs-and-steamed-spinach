@@ -1491,7 +1491,9 @@
                     life: 0,
                     maxLife: willExplode ? 30 + Math.random() * 40 : 200,
                     willExplode: willExplode,
-                    trail: []
+                    trail: [],
+                    rotation: 0,
+                    spinRate: (Math.random() > 0.5 ? 1 : -1) * (0.10 + Math.random() * 0.12)
                 });
 
                 this.sounds.playSpinachThrow(this.power);
@@ -1585,7 +1587,9 @@
                     life: 0,
                     maxLife: willExplode ? 30 + Math.random() * 40 : 200,
                     willExplode: willExplode,
-                    trail: []
+                    trail: [],
+                    rotation: 0,
+                    spinRate: (Math.random() > 0.5 ? 1 : -1) * (0.10 + Math.random() * 0.12)
                 });
 
                 // Launch recoil — squash + backward muzzle burst for AI spinach throw
@@ -1616,6 +1620,7 @@
                     // Gravity for spinach
                     if (p.type === 'spinach') {
                         p.vy += 0.2;
+                        p.rotation = (p.rotation || 0) + (p.spinRate || 0.12);
                     }
 
                     // Sinusoidal hop for frogs — makes them feel alive mid-flight
@@ -2645,19 +2650,21 @@
 
                     this.ctx.restore();
                 } else {
-                    // Terrible spinach drawing
+                    // Terrible spinach drawing — tumbles through air
+                    this.ctx.save();
+                    this.ctx.translate(projectile.x, projectile.y);
+                    this.ctx.rotate(projectile.rotation || 0);
                     this.ctx.fillStyle = '#006400';
                     this.ctx.strokeStyle = '#000';
                     this.ctx.lineWidth = 2;
-                    
-                    // Spinach blob - irregular shape
+
+                    // Spinach blob - irregular shape, drawn at origin
                     this.ctx.beginPath();
-                    this.ctx.moveTo(projectile.x, projectile.y);
                     for (let i = 0; i < 8; i++) {
                         const angle = (i / 8) * Math.PI * 2;
                         const radius = 6 + Math.sin(angle * 3 + projectile.life * 0.1) * 3;
-                        const x = projectile.x + Math.cos(angle) * radius;
-                        const y = projectile.y + Math.sin(angle) * radius;
+                        const x = Math.cos(angle) * radius;
+                        const y = Math.sin(angle) * radius;
                         if (i === 0) {
                             this.ctx.moveTo(x, y);
                         } else {
@@ -2667,16 +2674,17 @@
                     this.ctx.closePath();
                     this.ctx.fill();
                     this.ctx.stroke();
-                    
-                    // Steam lines
+
+                    // Steam lines (rotate with blob for retro tumbling feel)
                     this.ctx.strokeStyle = '#ccc';
                     this.ctx.lineWidth = 1;
                     for (let i = 0; i < 3; i++) {
                         this.ctx.beginPath();
-                        this.ctx.moveTo(projectile.x - 5 + i * 5, projectile.y - 10);
-                        this.ctx.quadraticCurveTo(projectile.x - 3 + i * 5, projectile.y - 15, projectile.x - 1 + i * 5, projectile.y - 12);
+                        this.ctx.moveTo(-5 + i * 5, -10);
+                        this.ctx.quadraticCurveTo(-3 + i * 5, -15, -1 + i * 5, -12);
                         this.ctx.stroke();
                     }
+                    this.ctx.restore();
                 }
                 
                 this.ctx.restore();
