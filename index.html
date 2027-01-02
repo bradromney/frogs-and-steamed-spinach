@@ -1674,6 +1674,9 @@
                         if (p.type === 'spinach' && p.y > this.canvas.height - 20) {
                             this.createSplat(p.x, p.y, 'spinach');
                             this.sounds.playSpinachSplat();
+                            this.spawnImpactParticles(p.x, p.y, 'spinach');
+                            this.spawnRipple(p.x, p.y, 'spinach');
+                            this.triggerScreenShake(2, 4);
                         }
                         this.projectiles.splice(i, 1);
                         continue;
@@ -2693,14 +2696,30 @@
             drawSplat(splat) {
                 this.ctx.save();
                 this.ctx.globalAlpha = Math.max(0, 1 - splat.life / 600);
-                this.ctx.fillStyle = splat.type === 'spinach' ? '#006400' : '#8B4513';
 
+                const isSpinach = splat.type === 'spinach';
+                const fillColor   = isSpinach ? '#006400' : '#8B4513';
+                const strokeColor = isSpinach ? '#003200' : '#5C2A00';
+                const highlightColor = isSpinach ? '#228B22' : '#A0522D';
+
+                // Outer blob
                 this.ctx.beginPath();
                 splat.points.forEach((pt, i) => {
                     if (i === 0) this.ctx.moveTo(splat.x + pt.x, splat.y + pt.y);
                     else this.ctx.lineTo(splat.x + pt.x, splat.y + pt.y);
                 });
                 this.ctx.closePath();
+                this.ctx.fillStyle = fillColor;
+                this.ctx.fill();
+                // Retro pixel-art outline
+                this.ctx.strokeStyle = strokeColor;
+                this.ctx.lineWidth = 1.5;
+                this.ctx.stroke();
+
+                // Inner highlight dot — gives a chunky cartoon depth
+                this.ctx.beginPath();
+                this.ctx.arc(splat.x, splat.y, 5, 0, Math.PI * 2);
+                this.ctx.fillStyle = highlightColor;
                 this.ctx.fill();
 
                 this.ctx.restore();
